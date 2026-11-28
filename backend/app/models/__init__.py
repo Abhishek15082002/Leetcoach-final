@@ -1,0 +1,97 @@
+"""Database models. Import everything here so Alembic sees all tables."""
+
+from datetime import datetime
+
+from sqlalchemy import (
+    Boolean,
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    String,
+    Table,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from app.db.session import Base
+
+problem_tags = Table(
+    "problem_tags",
+    Base.metadata,
+    Column("problem_id", ForeignKey("problems.id", ondelete="CASCADE"), primary_key=True),
+    Column("tag_id", ForeignKey("tags.id", ondelete="CASCADE"), primary_key=True),
+)
+
+
+class Platform(Base):
+    """A judge (LeetCode now; Codeforces etc. later)."""
+
+    __tablename__ = "platforms"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(50), unique=True)  # e.g. "leetcode"
+    name: Mapped[str] = mapped_column(String(100))
+    base_url: Mapped[str | None] = mapped_column(String(255))
+
+
+class Tag(Base):
+    __tablename__ = "tags"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(100), unique=True)  # e.g. "heap-priority-queue"
+    name: Mapped[str] = mapped_column(String(100))  # e.g. "Heap (Priority Queue)"
+
+    problems: Mapped[list["Problem"]] = relationship(secondary=problem_tags, back_populates="tags")
+
+
+class Problem(Base):
+    """Full problem catalog, synced once and refreshed periodically."""
+
+    __tablename__ = "problems"
+    __table_args__ = (UniqueConstraint("platform_id", "slug"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    platform_id: Mapped[int] = mapped_column(ForeignKey("platforms.id", ondelete="CASCADE"))
+    slug: Mapped[str] = mapped_column(String(255))
+    frontend_id: Mapped[str | None] = mapped_column(String(20))
+    title: Mapped[str] = mapped_column(String(255))
+    difficulty: Mapped[str | None] = mapped_column(String(20))
+    ac_rate: Mapped[float | None] = mapped_column(Float)
+    is_paid_only: Mapped[bool] = mapped_column(Boolean, default=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+    tags: Mapped[list[Tag]] = relationship(secondary=problem_tags, back_populates="problems")
+
+
+class Profile(Base):
+    """A user's handle on a platform. (App login accounts come in a later step.)"""
+
+    __tablename__ = "profiles"
+    __table_args__ = (UniqueConstraint("platform_id", "username"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    platform_id: Mapped[int] = mapped_column(ForeignKey("platforms.id", ondelete="CASCADE"))
+    username: Mapped[str] = mapped_column(String(100))
+    last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Submission(Base):
+    """Every accepted submission (not just the first), so streaks/retries are accurate."""
+
+    __tablename__ = "submissions"
+    __table_args__ = (UniqueConstraint("profile_id", "problem_id", "submitted_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
+    status: Mapped[str] = mapped_column(String(30))
+    language: Mapped[str | None] = mapped_column(String(50))
+    submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+__all__ = ["Base", "Platform", "Tag", "Problem", "Profile", "Submission", "problem_tags"]
