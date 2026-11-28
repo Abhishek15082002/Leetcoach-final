@@ -1,0 +1,24 @@
+# Local development services. Start: `docker compose up -d`   Stop: `docker compose down`
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: leetcoach
+      POSTGRES_PASSWORD: leetcoach   # local only — never use this password in production
+      POSTGRES_DB: leetcoach
+    ports:
+      - "5432:5432"                  # <your PC port>:<container port>
+    volumes:
+      - pgdata:/var/lib/postgresql/data   # keeps data when the container restarts
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U leetcoach"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+volumes:
+  pgdata:

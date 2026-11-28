@@ -22,6 +22,7 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 ## Run the backend locally
 
 ```bash
+docker compose up -d            # start Postgres + Redis (needs Docker Desktop running)
 cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
