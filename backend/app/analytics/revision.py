@@ -80,16 +80,12 @@ def revision_queue(
 
 
 def _reason(st: ProblemStats | None, stage: int, last: date, today: date, classic: bool) -> str:
+    """One short line for the UI."""
     ago = (today - last).days
     if st and st.wrong_before_ac >= 2:
-        n = st.wrong_before_ac
-        text = f"You needed {n} wrong attempts on this - re-solve it to lock it in."
-    elif st and st.minutes_to_ac and st.minutes_to_ac > 60 and not st.first_try:
-        text = "This one took you a long time - a re-solve makes it stick."
-    elif stage == 0:
-        text = f"Solved {ago} days ago - a quick first revision stops you forgetting it."
-    else:
-        text = f"Revision {stage + 1} of {len(INTERVALS_DAYS)}: last solved {ago} days ago."
-    if classic:
-        text += " A classic interview problem."
-    return text
+        return f"Took {st.wrong_before_ac} wrong attempts - re-solve to lock it in."
+    if st and st.minutes_to_ac and st.minutes_to_ac > 60 and not st.first_try:
+        return "Took you a while - a re-solve makes it stick."
+    if stage == 0:
+        return f"Solved {ago} days ago - first revision."
+    return f"Revision {stage + 1} of {len(INTERVALS_DAYS)} - last solved {ago} days ago."

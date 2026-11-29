@@ -189,25 +189,18 @@ def eligible(p: CatalogEntry, view: UserView) -> bool:
 
 
 def _reason(kind: str, focus: TopicNeed, p: CatalogEntry, target: float) -> str:
-    text = _base_reason(kind, focus, p, target)
-    if p.classic and kind != "unfinished":
-        text += " A classic from the famous interview sheets."
-    return text
-
-
-def _base_reason(kind: str, focus: TopicNeed, p: CatalogEntry, target: float) -> str:
-    level = f"{p.ac_rate:.0f}% acceptance, close to your stretch level ({target:.0f}%)"
+    """One short line. Difficulty/acceptance and "classic" are shown as labels in the UI."""
     if kind == "new-topic":
-        return f"Start {focus.name}: an important topic you haven't solved yet. {level}."
+        return f"Start {focus.name} - an important topic you haven't solved yet."
     if kind == "rusty-topic":
-        return f"Revise {focus.name}: you haven't solved one in {focus.days_since} days."
+        return f"Revise {focus.name} - no solve in {focus.days_since} days."
     if kind == "challenge":
-        return f"Challenge in {focus.name}: harder than usual ({p.ac_rate:.0f}% acceptance)."
+        return f"Stretch yourself in {focus.name} - harder than your usual."
     if kind == "unfinished":
-        return "You tried this before but never got it accepted - finish it."
+        return "You tried this before - finish it."
     if kind == "topic":
-        return f"Matched to your level in {focus.name}: {level}."
-    return f"{focus.name} is one of your weakest important topics (mastery {focus.mastery}/100)."
+        return f"Right at your level in {focus.name}."
+    return f"Strengthen {focus.name} - one of your weakest topics ({focus.mastery}/100)."
 
 
 # ---------- 4. The two modes ----------

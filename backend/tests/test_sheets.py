@@ -127,4 +127,4 @@ def test_famous_problems_are_classics_and_get_boosted(db, catalog, sheet_dir) ->
     picks = topic_picks([plain, classic], view, "array", datetime.now(UTC).date(), n=2)
 
     assert picks[0].problem.slug == "classic"
-    assert "classic" in picks[0].reason
+    assert picks[0].parts["classic"] == 1.0

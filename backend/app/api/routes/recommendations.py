@@ -33,6 +33,7 @@ class Recommended(BaseModel):
     kind: str
     reason: str
     score: float
+    classic: bool  # on Blind 75 / Grind 75 / NeetCode 150
 
 
 class RecommendationsResponse(BaseModel):
@@ -56,6 +57,7 @@ def _out(username: str, history_mode: str, picks: list[Pick]) -> Recommendations
                 kind=p.kind,
                 reason=p.reason,
                 score=round(p.score, 3),
+                classic=p.problem.classic,
             )
             for p in picks
         ],
