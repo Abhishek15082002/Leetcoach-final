@@ -25,8 +25,13 @@ class SeedResult:
     missing: dict[str, list[str]] = field(default_factory=dict)  # sheet -> unknown slugs
 
 
+def _slug_and_freq(item: str | dict) -> tuple[str, int | None]:
+    """Famous sheets list plain slugs; company sheets list {"slug": ..., "freq": n}."""
+    return (item, None) if isinstance(item, str) else (item["slug"], item.get("freq"))
+
+
 def seed_sheet(db: Session, data: dict, result: SeedResult) -> None:
-    slugs = [s for sec in data["sections"] for s in sec["problems"]]
+    slugs = [_slug_and_freq(item)[0] for sec in data["sections"] for item in sec["problems"]]
     ids = dict(db.execute(select(Problem.slug, Problem.id).where(Problem.slug.in_(slugs))).all())
 
     sheet = db.scalar(select(Sheet).where(Sheet.slug == data["slug"]))
@@ -44,7 +49,7 @@ def seed_sheet(db: Session, data: dict, result: SeedResult) -> None:
     position, seen = 0, set()
     for section in data["sections"]:
         for item in section["problems"]:
-            slug, freq = (item, None) if isinstance(item, str) else (item["slug"], item.get("freq"))
+            slug, freq = _slug_and_freq(item)
             if slug not in ids:
                 result.missing.setdefault(data["slug"], []).append(slug)
                 continue
@@ -64,7 +69,7 @@ def seed_sheet(db: Session, data: dict, result: SeedResult) -> None:
 
 def seed_all(db: Session, directory: Path = SHEETS_DIR) -> SeedResult:
     result = SeedResult()
-    for path in sorted(directory.glob("*.json")):
+    for path in sorted(directory.glob("**/*.json")):  # famous sheets + companies/
         seed_sheet(db, json.loads(path.read_text(encoding="utf-8")), result)
     db.commit()
     return result

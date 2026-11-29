@@ -19,6 +19,12 @@ SHEET = {
     ],
 }  # fmt: skip
 
+COMPANY = {
+    "slug": "company-acme", "name": "Acme", "kind": "company", "source": "test (MIT)",
+    "sections": [{"name": "Most asked first",
+                  "problems": [{"slug": "p5", "freq": 9}, {"slug": "p1", "freq": 2}]}],
+}  # fmt: skip
+
 
 @pytest.fixture
 def sheet_dir(tmp_path: Path) -> Path:
@@ -45,6 +51,19 @@ def test_seed_skips_unknown_and_duplicates_and_is_repeatable(db, catalog, sheet_
     assert first.missing == {"mini-10": ["not-a-real-problem"]}
     assert first.problems == second.problems == 5
     assert db.scalar(select(func.count()).select_from(SheetProblem)) == 5
+
+
+def test_company_sheets_in_subfolder_keep_frequency(client, db, catalog, sheet_dir) -> None:
+    (sheet_dir / "companies").mkdir()
+    (sheet_dir / "companies" / "acme.json").write_text(json.dumps(COMPANY))
+
+    result = seed_all(db, sheet_dir)
+    body = client.get("/sheets/company-acme").json()
+
+    assert result.sheets == 2
+    problems = body["sections"][0]["problems"]
+    assert [(p["slug"], p["frequency"]) for p in problems] == [("p5", 9), ("p1", 2)]
+    assert [s["slug"] for s in client.get("/sheets?kind=company").json()] == ["company-acme"]
 
 
 def test_sheet_api_groups_by_section(client: TestClient, db, catalog, sheet_dir) -> None:
@@ -84,13 +103,16 @@ def test_user_progress_and_next_up(client: TestClient, db, catalog, sheet_dir) -
 
 
 def test_real_sheet_files_are_valid() -> None:
-    files = sorted(SHEETS_DIR.glob("*.json"))
-    assert {f.stem for f in files} >= {"blind-75", "grind-75", "neetcode-150"}
+    files = sorted(SHEETS_DIR.glob("**/*.json"))
+    assert {f.stem for f in files} >= {"blind-75", "grind-75", "neetcode-150", "company-google"}
     for f in files:
         data = json.loads(f.read_text(encoding="utf-8"))
-        slugs = [s for sec in data["sections"] for s in sec["problems"]]
-        assert len(slugs) == len(set(slugs)), f"{f.name} has duplicates"
-        assert data["source"], f"{f.name} must credit its source"
+        assert data["kind"] in ("famous", "company") and data["source"], f.name
+        items = [p for s in data["sections"] for p in s["problems"]]
+        slugs = [p if isinstance(p, str) else p["slug"] for p in items]
+        if data["kind"] == "famous":
+            assert len(slugs) == len(set(slugs)), f"{f.name} has duplicates"
+    assert (SHEETS_DIR / "companies" / "LICENSE-hxu296.txt").exists()  # MIT notice kept
 
 
 def test_famous_problems_are_classics_and_get_boosted(db, catalog, sheet_dir) -> None:

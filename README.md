@@ -39,7 +39,7 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 - [x] **Step 2** — Data: Docker · LeetCode client · catalog sync · user sync (all attempts, incl. wrong) · background jobs (RQ)
 - [x] **Step 3** — Analytics API: topic mastery, **true mastery score**, heatmap, streaks
 - [x] **Step 4** — Recommender v1 (rules): Today's plan + Pick a topic, with reasons; log outcomes for ML
-- [ ] **Step 5** — Sheets: famous sheets ✅ (Blind 75, Grind 75, NeetCode 150) · company-wise sheets (pending data-source decision)
+- [x] **Step 5** — Sheets: famous (Blind 75, Grind 75, NeetCode 150) + 187 company-wise sheets, with per-user progress
 - [ ] **Step 6** — Next.js dashboard for everything above
 - [ ] **Step 7** — Login + encrypted per-user LeetCode cookies (full history for every user)
 - [ ] **Step 8** — Prep plan with deadline · spaced-repetition revision · contest tracker · **readiness score**
@@ -100,6 +100,8 @@ backend/
 - **Blind 75** — curated by Yangshun Tay ([original post](https://www.teamblind.com/post/New-Year-Gift---Curated-List-of-Top-75-LeetCode-Questions-to-Save-Your-Time-OaM1orEU), 2018)
 - **Grind 75** — by Yangshun Tay, [Tech Interview Handbook](https://www.techinterviewhandbook.org/grind75)
 - **NeetCode 150** — by [NeetCode](https://neetcode.io/practice)
+
+- **Company-wise lists** — [hxu296/leetcode-company-wise-problems-2022](https://github.com/hxu296/leetcode-company-wise-problems-2022), MIT License © 2022 Huan Xu (notice kept in `backend/app/data/sheets/companies/LICENSE-hxu296.txt`). Community data as of May 2022; renamed problems are mapped to current slugs.
 
 These sheets are lists of problem names, linked back to LeetCode; all credit for choosing them goes to their authors.
 
