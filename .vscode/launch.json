@@ -1,0 +1,56 @@
+{
+  // Run & Debug panel (play icon with a bug, or Ctrl+Shift+D). Pick one, press F5.
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API (FastAPI) - http://127.0.0.1:8000/docs",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["app.main:app", "--reload", "--port", "8000"],
+      "cwd": "${workspaceFolder}/backend",
+      "envFile": "${workspaceFolder}/backend/.env",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "preLaunchTask": "Docker: start services",
+      "justMyCode": true
+    },
+    {
+      "name": "Tests (all)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q"],
+      "cwd": "${workspaceFolder}/backend",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "justMyCode": false
+    },
+    {
+      "name": "Sync a user (asks for username)",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.scripts.sync_user",
+      "args": ["${input:username}"],
+      "cwd": "${workspaceFolder}/backend",
+      "envFile": "${workspaceFolder}/backend/.env",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "preLaunchTask": "Docker: start services"
+    },
+    {
+      "name": "Sync problem catalog",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "app.scripts.sync_catalog",
+      "cwd": "${workspaceFolder}/backend",
+      "envFile": "${workspaceFolder}/backend/.env",
+      "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
+      "preLaunchTask": "Docker: start services"
+    }
+  ],
+  "inputs": [
+    {
+      "id": "username",
+      "type": "promptString",
+      "description": "LeetCode username to sync"
+    }
+  ]
+}

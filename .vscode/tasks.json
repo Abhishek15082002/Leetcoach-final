@@ -1,0 +1,68 @@
+{
+  // Terminal > Run Task... (or Ctrl+Shift+P -> "Tasks: Run Task"), then pick one.
+  "version": "2.0.0",
+  "options": { "cwd": "${workspaceFolder}/backend" },
+  "tasks": [
+    {
+      "label": "Docker: start services",
+      "detail": "Postgres + Redis + background worker (Docker Desktop must be open)",
+      "type": "shell",
+      "command": "docker compose -f ../docker-compose.yml up -d --build --wait",
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: stop services",
+      "type": "shell",
+      "command": "docker compose -f ../docker-compose.yml stop",
+      "problemMatcher": []
+    },
+    {
+      "label": "Docker: worker logs (live)",
+      "type": "shell",
+      "command": "docker compose -f ../docker-compose.yml logs -f worker",
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "DB: apply migrations",
+      "type": "shell",
+      "command": ".venv\\Scripts\\alembic upgrade head",
+      "dependsOn": "Docker: start services",
+      "problemMatcher": []
+    },
+    {
+      "label": "Data: sync problem catalog",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python -m app.scripts.sync_catalog",
+      "dependsOn": "Docker: start services",
+      "problemMatcher": []
+    },
+    {
+      "label": "Data: seed sheets",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python -m app.scripts.seed_sheets",
+      "dependsOn": "Docker: start services",
+      "problemMatcher": []
+    },
+    {
+      "label": "First-time setup (migrate + catalog + sheets)",
+      "detail": "Run once on a fresh database",
+      "dependsOrder": "sequence",
+      "dependsOn": ["DB: apply migrations", "Data: sync problem catalog", "Data: seed sheets"],
+      "problemMatcher": []
+    },
+    {
+      "label": "Tests",
+      "type": "shell",
+      "command": ".venv\\Scripts\\python -m pytest -q",
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": []
+    },
+    {
+      "label": "Lint (ruff)",
+      "type": "shell",
+      "command": ".venv\\Scripts\\ruff check .",
+      "problemMatcher": []
+    }
+  ]
+}
