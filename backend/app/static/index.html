@@ -104,6 +104,14 @@
   .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .tabs button { background: transparent; color: var(--ink-2); border: 1px solid var(--border); padding: 6px 12px; }
   .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .connect { margin-top: 12px; }
+  .connect ol { margin: 6px 0 12px; padding-left: 20px; font-size: 14px; }
+  .connect .fields { display: flex; gap: 10px; flex-wrap: wrap; }
+  .connect input { flex: 1 1 220px; font: inherit; padding: 9px 12px; border-radius: 8px;
+                   border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  .ok-line { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+  .ok-line b { color: var(--good); }
+  .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 400; cursor: pointer; }
   footer { color: var(--ink-2); font-size: 12px; margin-top: 24px; }
   footer a { color: var(--ink-2); }
 </style>
@@ -193,7 +201,10 @@ let user = null, sheetKind = "famous", allTopics = [], sheetsCache = [];
 async function api(path, opts) {
   const res = await fetch(path, opts);
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) { const e = new Error(body.detail || `Error ${res.status}`); e.status = res.status; throw e; }
+  if (!res.ok) {
+    const detail = Array.isArray(body.detail) ? "Please check the values you entered." : body.detail;
+    const e = new Error(detail || `Error ${res.status}`); e.status = res.status; throw e;
+  }
   return body;
 }
 function setStatus(text, kind = "") {
@@ -225,14 +236,7 @@ async function sync(name, firstTime = false) {
   setStatus(firstTime ? `First time here - downloading ${name}'s LeetCode data…` : "Syncing latest data…");
   try {
     const { job_id } = await api(`/sync/users/${encodeURIComponent(name)}`, { method: "POST" });
-    for (let i = 0; i < 600; i++) {
-      const job = await api(`/jobs/${encodeURIComponent(job_id)}`);
-      if (job.status === "finished") break;
-      if (job.status === "failed") throw new Error(job.error.replace(/^.*Error: /, ""));
-      const p = job.progress && job.progress.pages ? ` (page ${job.progress.pages})` : "";
-      setStatus(`Syncing ${name}… ${job.status}${p}`);
-      await new Promise((r) => setTimeout(r, 1500));
-    }
+    await pollJob(job_id, name);
     await renderAll();
     setStatus("");
     $("sync").hidden = false;
@@ -242,17 +246,30 @@ async function sync(name, firstTime = false) {
   } finally { $("sync").disabled = false; $("go").disabled = false; }
 }
 
+async function pollJob(job_id, name) {
+    for (let i = 0; i < 1200; i++) {
+      const job = await api(`/jobs/${encodeURIComponent(job_id)}`);
+      if (job.status === "finished") break;
+      if (job.status === "failed") throw new Error(job.error.replace(/^.*Error: /, ""));
+      const p = job.progress && job.progress.pages ? ` (page ${job.progress.pages})` : "";
+      setStatus(`Syncing ${name}… ${job.status}${p}`);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+}
+
 async function renderAll() {
   const u = encodeURIComponent(user);
-  const [summary, topics, activity, recs, sheets] = await Promise.all([
+  const [summary, topics, activity, recs, sheets, conn] = await Promise.all([
     api(`/users/${u}/summary`),
     api(`/users/${u}/topics`),
     api(`/users/${u}/activity?days=365&tz=${encodeURIComponent(TZ)}`),
     api(`/users/${u}/recommendations/today?n=6`),
     api(`/users/${u}/sheets`),
+    api(`/users/${u}/connect`),
   ]);
   $("dash").hidden = false;
   renderKpis(summary, activity.streaks);
+  renderConnect(summary, conn);
   renderRecs($("recs"), recs.problems);
   renderHeatmap(activity);
   allTopics = topics.topics;
@@ -276,8 +293,53 @@ function renderKpis(s, streaks) {
     tile("Current streak", `${streaks.current} day${streaks.current === 1 ? "" : "s"}`),
     tile("Longest streak", `${streaks.longest} day${streaks.longest === 1 ? "" : "s"}`),
     tile("Accepted on first try", pct(s.first_try_rate)));
-  $("modeNote").replaceChildren(s.note ? el("p", { class: "notice warn", text:
-    "Only your last ~20 solves are visible to LeetCoach (LeetCode's public limit), so mastery is approximate. Full-history sync with your own cookies is coming in a later step." }) : "");
+}
+
+// ---------- Connect full history ----------
+function renderConnect(summary, conn) {
+  const box = $("modeNote");
+  if (conn.connected) {
+    box.replaceChildren(el("p", { class: "ok-line" }, el("b", { text: "✓ Full history connected." }),
+      " Your cookies are stored encrypted on this computer only. ",
+      el("button", { class: "linkbtn", text: "Disconnect", onclick: disconnect })));
+    return;
+  }
+  const session = el("input", { type: "password", placeholder: "LEETCODE_SESSION value", autocomplete: "off" });
+  const csrf = el("input", { type: "password", placeholder: "csrftoken value", autocomplete: "off" });
+  const btn = el("button", { text: "Connect" });
+  const msg = el("div");
+  btn.addEventListener("click", async () => {
+    btn.disabled = true; msg.replaceChildren(el("p", { class: "meta", text: "Checking with LeetCode…" }));
+    try {
+      const r = await api(`/users/${encodeURIComponent(user)}/connect`, { method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ session: session.value, csrf_token: csrf.value }) });
+      session.value = csrf.value = "";
+      msg.replaceChildren();
+      await pollJob(r.job_id, user);
+      await renderAll(); setStatus("");
+    } catch (e) {
+      msg.replaceChildren(el("p", { class: "notice err", text: e.message }));
+    } finally { btn.disabled = false; }
+  });
+  const title = conn.expired
+    ? "Your LeetCode login expired - reconnect to keep your full history up to date."
+    : "LeetCoach only sees your last ~20 solves (LeetCode's public limit), so mastery is approximate. Connect your account to load your full history, including wrong attempts.";
+  box.replaceChildren(el("div", { class: "notice warn connect" },
+    el("strong", { text: title }),
+    el("ol", {},
+      el("li", { text: "Open leetcode.com in Chrome and make sure you're logged in." }),
+      el("li", { text: "Press F12 → Application tab → Cookies → https://leetcode.com." }),
+      el("li", { text: "Copy the Value of LEETCODE_SESSION and of csrftoken into the boxes below." })),
+    el("div", { class: "fields" }, session, csrf, btn),
+    el("p", { class: "meta", style: "margin:8px 0 0", text:
+      "Your cookies are checked with LeetCode, then stored encrypted on this computer only. They let LeetCoach read your submissions - treat them like a password. You can disconnect any time." }),
+    msg));
+}
+
+async function disconnect() {
+  await api(`/users/${encodeURIComponent(user)}/connect`, { method: "DELETE" }).catch(() => {});
+  await renderAll();
 }
 
 // ---------- Recommendations ----------

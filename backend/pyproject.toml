@@ -15,6 +15,7 @@ dependencies = [
     "redis>=5.0",
     "rq>=2.0",
     "tzdata>=2024.1",  # time-zone database (Windows has none built in)
+    "cryptography>=43.0",  # encrypts users' LeetCode cookies at rest
 ]
 
 [project.optional-dependencies]

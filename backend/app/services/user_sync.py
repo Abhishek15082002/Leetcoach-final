@@ -43,6 +43,7 @@ class UserSyncResult:
     added: int = 0
     unknown_problems: int = 0  # slug not in our catalog yet -> run the catalog sync
     recommendations_solved: int = 0  # our earlier recommendations that are now solved
+    cookie_status: Literal["ok", "invalid", "mismatch"] | None = None  # None = no cookies given
     warnings: list[str] = field(default_factory=list)
 
 
@@ -78,10 +79,13 @@ def sync_user(
     if credentials is not None:
         owner = source.get_signed_in_username(credentials)
         if owner is None:
+            result.cookie_status = "invalid"
             result.warnings.append("Cookies are expired or invalid - used public sync.")
         elif owner.lower() != username.lower():
+            result.cookie_status = "mismatch"
             result.warnings.append(f"Cookies belong to '{owner}', not '{username}' - used public.")
         else:
+            result.cookie_status = "ok"
             result.mode = "full"
 
     if result.mode == "full":
@@ -145,6 +149,10 @@ def _fetch_full_history(
         offset += len(page.submissions)
         last_key = page.last_key
     return records
+
+
+def get_or_create_profile(db: Session, username: str) -> Profile:
+    return _get_or_create_profile(db, get_or_create_leetcode(db).id, username)
 
 
 def _get_or_create_profile(db: Session, platform_id: int, username: str) -> Profile:

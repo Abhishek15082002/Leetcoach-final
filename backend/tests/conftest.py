@@ -46,3 +46,20 @@ def _fresh_catalog_cache() -> Iterator[None]:
     loader._catalog_cache = None
     yield
     loader._catalog_cache = None
+
+
+@pytest.fixture(autouse=True)
+def _test_encryption_key() -> Iterator[None]:
+    """Tests use a throwaway key, never the real one from backend/.env."""
+    from cryptography.fernet import Fernet
+
+    from app.core import crypto
+    from app.core.config import get_settings
+
+    settings = get_settings()
+    original = settings.encryption_key
+    settings.encryption_key = Fernet.generate_key().decode()
+    crypto._fernet.cache_clear()
+    yield
+    settings.encryption_key = original
+    crypto._fernet.cache_clear()

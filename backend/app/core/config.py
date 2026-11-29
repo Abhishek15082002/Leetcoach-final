@@ -11,6 +11,9 @@ class Settings(BaseSettings):
     database_url: str = "sqlite:///./leetcoach.db"
     redis_url: str = "redis://localhost:6379/0"
 
+    # Encrypts users' LeetCode cookies stored in the database (Fernet key).
+    encryption_key: str | None = None
+
     # Optional: YOUR LeetCode cookies, for full-history sync from the terminal script.
     leetcode_session: str | None = None
     leetcode_csrf_token: str | None = None

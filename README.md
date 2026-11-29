@@ -40,8 +40,8 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 - [x] **Step 3** — Analytics API: topic mastery, **true mastery score**, heatmap, streaks
 - [x] **Step 4** — Recommender v1 (rules): Today's plan + Pick a topic, with reasons; log outcomes for ML
 - [x] **Step 5** — Sheets: famous (Blind 75, Grind 75, NeetCode 150) + 187 company-wise sheets, with per-user progress
-- [ ] **Step 6** — Next.js dashboard for everything above
-- [ ] **Step 7** — Login + encrypted per-user LeetCode cookies (full history for every user)
+- [x] **Step 6** — Web page at http://127.0.0.1:8000 (plain HTML, no build step) · Next.js version later, optional
+- [x] **Step 7** — Connect LeetCode: cookies verified, stored encrypted (Fernet), full-history sync · app login accounts later, when deployed for many users
 - [ ] **Step 8** — Prep plan with deadline · spaced-repetition revision · contest tracker · **readiness score**
 - [ ] **Step 9** — AI: pattern tags for the catalog · **Mystery Mode** · hints + "why this problem?" · **mistake journal** (Claude API)
 - [ ] **Step 10** — Recommender v2 (LightGBM trained on real outcomes) · CI · deployment

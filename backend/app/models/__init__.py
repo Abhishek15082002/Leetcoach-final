@@ -120,6 +120,22 @@ class Recommendation(Base):
     solved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class LeetCodeCredential(Base):
+    """A user's LeetCode cookies, ENCRYPTED (see app/core/crypto.py). One per profile.
+    Only ever stored after we verified the cookies belong to this profile's username."""
+
+    __tablename__ = "leetcode_credentials"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(
+        ForeignKey("profiles.id", ondelete="CASCADE"), unique=True
+    )
+    session_encrypted: Mapped[str] = mapped_column(String(2000))
+    csrf_encrypted: Mapped[str] = mapped_column(String(500))
+    verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expired: Mapped[bool] = mapped_column(Boolean, default=False)  # LeetCode logged them out
+
+
 class Sheet(Base):
     """A curated problem list: a famous sheet (Blind 75...) or a company's list."""
 
@@ -157,5 +173,5 @@ class SheetProblem(Base):
 
 __all__ = [
     "Base", "Platform", "Tag", "Problem", "Profile", "Submission", "Recommendation",
-    "Sheet", "SheetProblem", "problem_tags",
+    "LeetCodeCredential", "Sheet", "SheetProblem", "problem_tags",
 ]  # fmt: skip
