@@ -25,19 +25,25 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 **AI**
 - 💡 **Progressive hints** (nudge → approach → pseudo-code, no spoilers) and **"why this problem?"** explanations
 
+**What makes LeetCoach different**
+- 🧩 **Mystery Mode + pattern tags** — tags hidden; name the pattern before solving. ~30 precise AI-labelled patterns (e.g. "variable sliding window", "BFS on grid") instead of broad topics. Tracks pattern-recognition accuracy.
+- 📊 **True mastery score** — measured from *how* you solve (first-try accepts, wrong attempts, time to accept, re-solves), not just how many
+- 🎯 **Interview readiness score** — per company: ready / needs work / weak by topic, plus an estimated "ready by" date at your pace
+- 📝 **Mistake journal** — AI finds recurring mistakes in your wrong submissions (e.g. "TLE on graphs: list.pop(0) as a queue")
+
 **Later:** friends & leaderboards, Codeforces, AI code review, mock interviews
 
 ## Roadmap
 
 - [x] **Step 1** — Backend skeleton, schema, migrations, health check
-- [ ] **Step 2** — Data: Docker ✅ · LeetCode client ✅ · catalog sync ✅ · user sync · background jobs (RQ)
-- [ ] **Step 3** — Analytics API: topic mastery, heatmap, streaks
+- [ ] **Step 2** — Data: Docker ✅ · LeetCode client ✅ · catalog sync ✅ · user sync (all attempts, incl. wrong) · background jobs (RQ)
+- [ ] **Step 3** — Analytics API: topic mastery, **true mastery score**, heatmap, streaks
 - [ ] **Step 4** — Recommender v1 (rules): Today's plan + Pick a topic, with reasons; log outcomes for ML
 - [ ] **Step 5** — Sheets: famous sheets + company-wise sheets (open dataset, license checked, source credited)
 - [ ] **Step 6** — Next.js dashboard for everything above
 - [ ] **Step 7** — Login + encrypted per-user LeetCode cookies (full history for every user)
-- [ ] **Step 8** — Prep plan with deadline · spaced-repetition revision · contest tracker
-- [ ] **Step 9** — AI hints + "why this problem?" (Claude API)
+- [ ] **Step 8** — Prep plan with deadline · spaced-repetition revision · contest tracker · **readiness score**
+- [ ] **Step 9** — AI: pattern tags for the catalog · **Mystery Mode** · hints + "why this problem?" · **mistake journal** (Claude API)
 - [ ] **Step 10** — Recommender v2 (LightGBM trained on real outcomes) · CI · deployment
 
 ## Run the backend locally
