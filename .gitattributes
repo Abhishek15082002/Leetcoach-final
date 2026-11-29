@@ -1,0 +1,8 @@
+# Store text files with LF line endings in git (stops the "LF will be replaced by CRLF" noise).
+* text=auto eol=lf
+
+# Windows batch files must keep CRLF to run correctly.
+*.bat text eol=crlf
+
+*.png binary
+*.ico binary
