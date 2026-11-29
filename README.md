@@ -10,14 +10,35 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 - **Database:** PostgreSQL (SQLite for local dev)
 - **Planned:** Celery + Redis (background sync), Next.js dashboard, LightGBM ranking, Claude-powered coaching
 
+## Features
+
+**Must have**
+- 🎯 **Recommendations** — "Today's plan" (mixed across weak / rusty / new topics) and "Pick a topic", each with a reason
+- 📋 **Sheets** — famous lists (Blind 75, Grind 75, NeetCode 150, Striver SDE) and **company-wise** lists, with progress
+- 🔥 **Heatmap & streaks** — daily solve calendar, current/longest streak, weekly goals
+
+**Should have**
+- 🗓️ **Prep plan with a deadline** — "Amazon interview in 30 days, 3/day" → day-by-day plan that adapts
+- 🔁 **Spaced-repetition revision** — re-solve reminders at 3 / 7 / 21 days
+- 🏆 **Contest tracker** — rating history, percentile, weak topics in contests
+
+**AI**
+- 💡 **Progressive hints** (nudge → approach → pseudo-code, no spoilers) and **"why this problem?"** explanations
+
+**Later:** friends & leaderboards, Codeforces, AI code review, mock interviews
+
 ## Roadmap
 
 - [x] **Step 1** — Backend skeleton, schema, migrations, health check
-- [ ] **Step 2** — Problem catalog sync + user sync (background jobs)
-- [ ] **Step 3** — Mastery & analytics API + Next.js dashboard
-- [ ] **Step 4** — Auth + encrypted per-user LeetCode cookies
-- [ ] **Step 5** — Recommender (heuristic → LightGBM ranking)
-- [ ] **Step 6** — AI coach, Docker, CI, deployment
+- [ ] **Step 2** — Data: Docker ✅ · LeetCode client ✅ · catalog sync ✅ · user sync · background jobs (RQ)
+- [ ] **Step 3** — Analytics API: topic mastery, heatmap, streaks
+- [ ] **Step 4** — Recommender v1 (rules): Today's plan + Pick a topic, with reasons; log outcomes for ML
+- [ ] **Step 5** — Sheets: famous sheets + company-wise sheets (open dataset, license checked, source credited)
+- [ ] **Step 6** — Next.js dashboard for everything above
+- [ ] **Step 7** — Login + encrypted per-user LeetCode cookies (full history for every user)
+- [ ] **Step 8** — Prep plan with deadline · spaced-repetition revision · contest tracker
+- [ ] **Step 9** — AI hints + "why this problem?" (Claude API)
+- [ ] **Step 10** — Recommender v2 (LightGBM trained on real outcomes) · CI · deployment
 
 ## Run the backend locally
 
