@@ -81,15 +81,18 @@ class Profile(Base):
 
 
 class Submission(Base):
-    """Every accepted submission (not just the first), so streaks/retries are accurate."""
+    """Every attempt — accepted AND wrong — so we can measure true mastery and mistakes."""
 
     __tablename__ = "submissions"
-    __table_args__ = (UniqueConstraint("profile_id", "problem_id", "submitted_at"),)
+    __table_args__ = (
+        UniqueConstraint("profile_id", "external_id", name="uq_submissions_profile_external"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
     problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
-    status: Mapped[str] = mapped_column(String(30))
+    external_id: Mapped[str] = mapped_column(String(30))  # LeetCode's own submission id
+    status: Mapped[str] = mapped_column(String(30))  # "Accepted", "Wrong Answer", ...
     language: Mapped[str | None] = mapped_column(String(50))
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 

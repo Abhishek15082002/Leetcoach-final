@@ -4,7 +4,7 @@ answers instead of LeetCode, so tests are fast and always give the same result."
 import httpx
 import pytest
 
-from app.connectors.leetcode import LeetCodeClient, LeetCodeError
+from app.connectors.leetcode import Credentials, LeetCodeClient, LeetCodeError
 
 PROBLEM = {
     "questionFrontendId": "1",
@@ -72,3 +72,29 @@ def test_unknown_user_returns_false() -> None:
         return httpx.Response(200, json={"data": {"matchedUser": None}})
 
     assert make_client(handler).username_exists("nobody_here_123") is False
+
+
+def test_unknown_user_error_from_real_leetcode_returns_false() -> None:
+    # Found during a live run: LeetCode replies with an error, not matchedUser=None.
+    def handler(request: httpx.Request) -> httpx.Response:
+        body = {"errors": [{"message": "That user does not exist."}], "data": {"matchedUser": None}}
+        return httpx.Response(200, json=body)
+
+    assert make_client(handler).username_exists("nobody_here_123") is False
+
+
+def test_cookies_are_sent_only_when_given() -> None:
+    seen: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.headers.get("x-csrftoken"))
+        data = {
+            "userStatus": {"username": "r", "isSignedIn": True},
+            "matchedUser": {"username": "r"},
+        }
+        return httpx.Response(200, json={"data": data})
+
+    client = make_client(handler)
+    assert client.get_signed_in_username(Credentials("sess", "tok")) == "r"
+    client.username_exists("r")  # public call afterwards must NOT carry the cookie
+    assert seen == ["tok", None]

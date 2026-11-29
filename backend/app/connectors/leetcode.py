@@ -4,6 +4,8 @@ The only module that talks to LeetCode. Everything else (catalog sync, user sync
 mastery) calls these methods and gets back typed Pydantic objects, never raw JSON.
 """
 
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import Any
 
 import httpx
@@ -55,6 +57,42 @@ class CatalogPage(BaseModel):
     problems: list[CatalogProblem]
 
 
+class SubmissionRecord(BaseModel):
+    """One submission attempt (accepted OR wrong). LeetCode sends id/timestamp as strings."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    id: str
+    slug: str = Field(alias="titleSlug")
+    timestamp: int  # seconds since 1970 (Unix time)
+    status: str = Field(default="Accepted", alias="statusDisplay")  # "Wrong Answer", "TLE"...
+    lang: str | None = None
+
+    @property
+    def submitted_at(self) -> datetime:
+        return datetime.fromtimestamp(self.timestamp, tz=UTC)
+
+
+class SubmissionPage(BaseModel):
+    submissions: list[SubmissionRecord]
+    has_next: bool
+    last_key: str | None
+
+
+@dataclass(frozen=True)
+class Credentials:
+    """A user's LeetCode browser cookies. Lets us read their FULL private history."""
+
+    session: str  # LEETCODE_SESSION cookie
+    csrf_token: str  # csrftoken cookie
+
+    def headers(self) -> dict[str, str]:
+        return {
+            "Cookie": f"LEETCODE_SESSION={self.session}; csrftoken={self.csrf_token}",
+            "x-csrftoken": self.csrf_token,
+        }
+
+
 # ---------- GraphQL queries ----------
 
 CATALOG_QUERY = """
@@ -77,6 +115,27 @@ query problemList($skip: Int!, $limit: Int!) {
 USER_EXISTS_QUERY = """
 query userExists($username: String!) {
   matchedUser(username: $username) { username }
+}
+"""
+
+RECENT_AC_QUERY = """
+query recentAc($username: String!, $limit: Int!) {
+  recentAcSubmissionList(username: $username, limit: $limit) { id titleSlug timestamp }
+}
+"""
+
+WHO_AM_I_QUERY = """
+query whoAmI { userStatus { username isSignedIn } }
+"""
+
+# Needs cookies. Returns ALL statuses (Accepted, Wrong Answer, TLE...), newest first.
+SUBMISSION_LIST_QUERY = """
+query submissions($offset: Int!, $limit: Int!, $lastKey: String) {
+  submissionList(offset: $offset, limit: $limit, lastKey: $lastKey, questionSlug: "") {
+    lastKey
+    hasNext
+    submissions { id titleSlug timestamp statusDisplay lang }
+  }
 }
 """
 
@@ -119,12 +178,18 @@ class LeetCodeClient:
     def close(self) -> None:
         self._http.close()
 
-    def _query(self, query: str, variables: dict[str, Any]) -> dict[str, Any]:
+    def _query(
+        self,
+        query: str,
+        variables: dict[str, Any],
+        credentials: Credentials | None = None,
+    ) -> dict[str, Any]:
         """Send one GraphQL request (with retries) and return its `data` part."""
+        headers = credentials.headers() if credentials else None
         for attempt in self._retrying:
             with attempt:
                 response = self._http.post(
-                    GRAPHQL_URL, json={"query": query, "variables": variables}
+                    GRAPHQL_URL, json={"query": query, "variables": variables}, headers=headers
                 )
                 if response.status_code in RETRYABLE_STATUS:
                     raise RetryableHTTPError(f"HTTP {response.status_code}")
@@ -141,5 +206,31 @@ class LeetCodeClient:
         return CatalogPage(total=data["totalNum"], problems=data["data"])
 
     def username_exists(self, username: str) -> bool:
-        data = self._query(USER_EXISTS_QUERY, {"username": username})
+        try:
+            data = self._query(USER_EXISTS_QUERY, {"username": username})
+        except LeetCodeError as e:
+            # Real LeetCode answers an unknown user with an ERROR, not an empty result.
+            if "does not exist" in str(e).lower():
+                return False
+            raise
         return data["matchedUser"] is not None
+
+    def get_recent_accepted(self, username: str, limit: int = 20) -> list[SubmissionRecord]:
+        """Public: anyone's last ~20 ACCEPTED solves (LeetCode caps it at about 20)."""
+        data = self._query(RECENT_AC_QUERY, {"username": username, "limit": limit})
+        return [SubmissionRecord(**s) for s in data["recentAcSubmissionList"] or []]
+
+    def get_signed_in_username(self, credentials: Credentials) -> str | None:
+        """Who do these cookies belong to? None if they're expired/invalid."""
+        status = self._query(WHO_AM_I_QUERY, {}, credentials)["userStatus"]
+        return status["username"] if status and status["isSignedIn"] else None
+
+    def get_submission_page(
+        self, credentials: Credentials, offset: int = 0, last_key: str | None = None
+    ) -> SubmissionPage:
+        """Private: one page (20) of the cookie owner's full history, all statuses."""
+        variables = {"offset": offset, "limit": 20, "lastKey": last_key}
+        data = self._query(SUBMISSION_LIST_QUERY, variables, credentials)["submissionList"]
+        return SubmissionPage(
+            submissions=data["submissions"], has_next=data["hasNext"], last_key=data["lastKey"]
+        )

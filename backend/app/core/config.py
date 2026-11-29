@@ -10,6 +10,10 @@ class Settings(BaseSettings):
     environment: str = "development"
     database_url: str = "sqlite:///./leetcoach.db"
 
+    # Optional: YOUR LeetCode cookies, for full-history sync from the terminal script.
+    leetcode_session: str | None = None
+    leetcode_csrf_token: str | None = None
+
 
 @lru_cache
 def get_settings() -> Settings:
