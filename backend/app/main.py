@@ -3,7 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, Response
 
-from app.api.routes import connect, health, recommendations, sheets, sync, users
+from app.api.routes import connect, health, practice, recommendations, sheets, sync, users
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -32,3 +32,4 @@ app.include_router(users.router)
 app.include_router(recommendations.router)
 app.include_router(sheets.router)
 app.include_router(connect.router)
+app.include_router(practice.router)

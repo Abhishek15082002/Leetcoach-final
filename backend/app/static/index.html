@@ -112,6 +112,26 @@
   .ok-line { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
   .ok-line b { color: var(--good); }
   .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-weight: 400; cursor: pointer; }
+  .split { display: grid; grid-template-columns: 180px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 700px) { .split { grid-template-columns: 1fr; } }
+  .big { font-size: 48px; font-weight: 600; line-height: 1.1; }
+  .formrow { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 12px; }
+  .formrow label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-2); }
+  .formrow input { font: inherit; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+                   background: var(--surface); color: var(--ink); }
+  .formrow input[type=number] { width: 90px; }
+  .formrow .wide { width: 240px; }
+  .day { border-top: 1px solid var(--border); padding: 10px 0; }
+  .day h4 { margin: 0 0 6px; font-size: 14px; }
+  .day ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 14px; }
+  .day a { color: var(--ink); } .day a:hover { color: var(--accent); }
+  .chart { width: 100%; height: auto; display: block; margin-top: 8px; touch-action: none; }
+  .chart text { font-size: 12px; fill: var(--ink-2); font-family: inherit; }
+  .chart .grid { stroke: var(--zero); stroke-width: 1; }
+  .chart .ref { stroke: var(--ink-2); stroke-width: 1; opacity: .5; }
+  .chart .line { fill: none; stroke: var(--fill); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .dot { fill: var(--fill); stroke: var(--surface); stroke-width: 2; }
+  .chart .cross { stroke: var(--ink-2); stroke-width: 1; }
   footer { color: var(--ink-2); font-size: 12px; margin-top: 24px; }
   footer a { color: var(--ink-2); }
 </style>
@@ -146,6 +166,12 @@
     </section>
 
     <section class="card">
+      <div class="row"><h2 class="grow">Revise today</h2><span class="meta" id="revCounts"></span></div>
+      <p class="sub">Spaced repetition: re-solve problems at 3, 7, 21 and 60 days so you don't forget them. The ones you struggled with come first.</p>
+      <ul class="recs" id="revision"></ul>
+    </section>
+
+    <section class="card">
       <div class="row"><h2 class="grow">Solving activity</h2><span class="meta" id="streakText"></span></div>
       <p class="sub">Problems solved per day, last 12 months (your time zone).</p>
       <div class="heat-scroll"><div class="heat" id="heat" role="img" aria-label="Daily solves heatmap"></div></div>
@@ -159,6 +185,34 @@
       <div class="meters" id="topics"></div>
       <button class="ghost" id="moreTopics" style="margin-top:12px" hidden>Show all topics</button>
       <div id="topicRecs" style="margin-top:14px"></div>
+    </section>
+
+    <section class="card">
+      <h2>Interview readiness</h2>
+      <p class="sub">How ready you are for a company's interview: its most-asked problems you've solved, plus your mastery in the topics it asks most.</p>
+      <div class="formrow">
+        <label>Company <input class="wide" id="rdCompany" list="companies" placeholder="e.g. Amazon"></label>
+        <button id="rdGo">Check readiness</button>
+      </div>
+      <div id="readiness"></div>
+    </section>
+
+    <section class="card">
+      <h2>Prep plan</h2>
+      <p class="sub">A day-by-day plan to your interview date. It mixes the company's most-asked problems, your weak topics and revision, and rebuilds itself from your progress every time you open it.</p>
+      <div class="formrow">
+        <label>Company (optional) <input class="wide" id="plCompany" list="companies" placeholder="Empty = Grind 75 order"></label>
+        <label>Days until interview <input type="number" id="plDays" min="1" max="90" value="30"></label>
+        <label>Problems per day <input type="number" id="plPer" min="1" max="10" value="3"></label>
+        <button id="plGo">Build my plan</button>
+      </div>
+      <div id="plan"></div>
+    </section>
+
+    <section class="card">
+      <h2>Contests</h2>
+      <p class="sub">Your LeetCode contest rating over time.</p>
+      <div id="contests"><p class="meta">Loading…</p></div>
     </section>
 
     <section class="card">
@@ -180,6 +234,7 @@
   </footer>
 </div>
 <div id="tip" hidden></div>
+<datalist id="companies"></datalist>
 
 <script>
 // All data is inserted with textContent (never innerHTML), so nothing from the API can run as code.
@@ -259,13 +314,14 @@ async function pollJob(job_id, name) {
 
 async function renderAll() {
   const u = encodeURIComponent(user);
-  const [summary, topics, activity, recs, sheets, conn] = await Promise.all([
+  const [summary, topics, activity, recs, sheets, conn, revision] = await Promise.all([
     api(`/users/${u}/summary`),
     api(`/users/${u}/topics`),
     api(`/users/${u}/activity?days=365&tz=${encodeURIComponent(TZ)}`),
     api(`/users/${u}/recommendations/today?n=6`),
     api(`/users/${u}/sheets`),
     api(`/users/${u}/connect`),
+    api(`/users/${u}/revision?n=5&tz=${encodeURIComponent(TZ)}`),
   ]);
   $("dash").hidden = false;
   renderKpis(summary, activity.streaks);
@@ -276,6 +332,11 @@ async function renderAll() {
   renderTopics(false);
   sheetsCache = sheets;
   renderSheets();
+  renderRevision(revision);
+  $("companies").replaceChildren(...sheets.filter((x) => x.kind === "company")
+    .sort((a, b) => a.name.localeCompare(b.name)).map((x) => el("option", { value: x.name })));
+  $("readiness").replaceChildren(); $("plan").replaceChildren();
+  loadContests();  // talks to LeetCode live - don't hold up the rest of the page
   $("topicRecs").replaceChildren(); $("sheetDetail").replaceChildren();
 }
 
@@ -472,6 +533,189 @@ async function sheetDetail(slug) {
     box.replaceChildren(...parts);
     box.scrollIntoView({ behavior: "smooth", block: "start" });
   } catch (e) { box.replaceChildren(el("p", { class: "notice err", text: e.message })); }
+}
+
+// ---------- Revision ----------
+function renderRevision(r) {
+  $("revCounts").textContent = `${r.due_total} due · ${r.upcoming_7_days} coming this week · ${r.locked_in} locked in`;
+  if (!r.items.length) {
+    $("revision").replaceChildren(el("li", { class: "meta", text:
+      "Nothing due today. Problems you solve come back here after 3 days." }));
+    return;
+  }
+  $("revision").replaceChildren(...r.items.map((it) => el("li", { class: "rec" },
+    el("div", {},
+      el("a", { href: it.problem.url, target: "_blank", rel: "noopener", text: it.problem.title }),
+      el("span", { class: "pill", text: it.problem.difficulty || "" }),
+      el("span", { class: "pill", text: `revision ${it.stage + 1} of 4` })),
+    el("p", { class: "reason", text: it.reason }))));
+}
+
+// ---------- Readiness ----------
+function companySlug(name) {
+  const want = name.trim().toLowerCase();
+  const s = sheetsCache.find((x) => x.kind === "company" && x.name.toLowerCase() === want);
+  return s ? s.slug : null;
+}
+
+$("rdGo").addEventListener("click", async () => {
+  const box = $("readiness");
+  const slug = companySlug($("rdCompany").value);
+  if (!slug) { box.replaceChildren(el("p", { class: "notice err", text: "Pick a company from the list." })); return; }
+  box.replaceChildren(el("p", { class: "meta", text: "Calculating…" }));
+  try {
+    const r = await api(`/users/${encodeURIComponent(user)}/readiness/${slug}`);
+    let eta;
+    if (r.remaining_for_target === 0) eta = "You've covered 70% of their most-asked problems.";
+    else if (r.ready_by) eta = `About ${r.remaining_for_target} more of their most-asked problems to reach 70%. At your pace (${r.pace_per_day} a day) that's around ${fmtDay(r.ready_by)}.`;
+    else eta = `About ${r.remaining_for_target} more of their most-asked problems to reach 70%. Solve a few this week to get an estimated date.`;
+    const ul = el("ul", { class: "recs" });
+    renderRecs(ul, r.next_problems.map((p) => ({ ...p, kind: "topic",
+      reason: `One of ${r.company}'s most-asked problems you haven't solved yet.` })));
+    box.replaceChildren(
+      el("div", { class: "split" },
+        el("div", {}, el("div", { class: "big", text: `${r.score}%` }),
+          el("div", { class: "meta", text: `ready for ${r.company}` })),
+        el("div", {},
+          el("p", { style: "margin:0 0 6px", text: `Solved ${r.solved_top} of their ${r.top_count} most-asked problems. ${eta}` }),
+          el("p", { class: "meta", style: "margin:0", text: r.note }))),
+      el("h3", { text: "By topic", style: "font-size:14px;margin:16px 0 8px" }),
+      el("div", { class: "meters" }, ...r.topics.map((t) =>
+        meter(t.name, `${Math.round(t.share * 100)}% of their questions`, t.mastery / 100,
+              `${t.mastery}/100 · ${t.verdict}`))),
+      el("h3", { text: "Solve these next", style: "font-size:14px;margin:16px 0 8px" }), ul);
+  } catch (e) { box.replaceChildren(el("p", { class: "notice err", text: e.message })); }
+});
+
+// ---------- Prep plan ----------
+const PLAN_KIND = { company: "company", weak: "weak topic", revision: "revision" };
+
+$("plGo").addEventListener("click", async () => {
+  const box = $("plan");
+  const name = $("plCompany").value.trim();
+  const slug = name ? companySlug(name) : null;
+  if (name && !slug) {
+    box.replaceChildren(el("p", { class: "notice err", text: "Pick a company from the list, or leave it empty." }));
+    return;
+  }
+  const days = Math.min(90, Math.max(1, Number($("plDays").value) || 30));
+  const per = Math.min(10, Math.max(1, Number($("plPer").value) || 3));
+  box.replaceChildren(el("p", { class: "meta", text: "Building your plan…" }));
+  try {
+    const q = new URLSearchParams({ days, per_day: per, tz: TZ });
+    if (slug) q.set("company", slug);
+    const r = await api(`/users/${encodeURIComponent(user)}/plan?${q}`);
+    const dayEl = (d) => el("div", { class: "day" },
+      el("h4", { text: `Day ${d.day} · ${fmtDay(d.date)}` }),
+      el("ul", {}, ...d.items.map((it) => el("li", {},
+        el("a", { href: it.problem.url, target: "_blank", rel: "noopener", text: it.problem.title }),
+        el("span", { class: "pill", text: it.problem.difficulty || "" }),
+        el("span", { class: "pill", text: PLAN_KIND[it.kind] }),
+        el("div", { class: "meta", text: it.reason })))));
+    const total = r.plan.reduce((n, d) => n + d.items.length, 0);
+    const rest = r.plan.slice(7);
+    box.replaceChildren(
+      el("p", { class: "meta", text: `${total} problems over ${r.plan.length} days${r.company ? ` for ${r.company}` : " (Grind 75 order)"}.` }),
+      ...r.plan.slice(0, 7).map(dayEl),
+      rest.length ? el("details", {}, el("summary", { text: `Show days 8 to ${r.plan.length}` }), ...rest.map(dayEl)) : "");
+  } catch (e) { box.replaceChildren(el("p", { class: "notice err", text: e.message })); }
+});
+
+// ---------- Contests ----------
+async function loadContests() {
+  const box = $("contests");
+  try {
+    const r = await api(`/users/${encodeURIComponent(user)}/contests`);
+    if (!r.participated) {
+      box.replaceChildren(el("p", { class: "meta", text:
+        "No contests yet. LeetCode runs weekly contests - great practice for solving under time pressure." }));
+      return;
+    }
+    const i = r.info;
+    const tiles = el("div", { class: "kpis2", style: "margin-top:0" },
+      tile("Rating", Math.round(i.rating).toLocaleString()),
+      tile("Better than", i.top_percentage != null ? `${(100 - i.top_percentage).toFixed(1)}% of players` : "—"),
+      tile("Contests", i.attended));
+    const badge = i.badge ? `Badge: ${i.badge}. ` : "";
+    const next = r.next_badge ? `${r.points_to_next_badge} rating points to ${r.next_badge}.` : "Top badge reached.";
+    box.replaceChildren(tiles,
+      el("p", { class: "meta", style: "margin:10px 0 0", text: badge + next }),
+      ratingChart(i.history),
+      el("details", {}, el("summary", { text: "Show contests as a table" }),
+        el("table", {},
+          el("tr", {}, ...["Contest", "Date", "Rank", "Solved", "Rating"].map((h) => el("th", { text: h }))),
+          ...i.history.slice().reverse().map((c) => el("tr", {},
+            el("td", { text: c.title }), el("td", { text: fmtDay(c.start_time.slice(0, 10)) }),
+            el("td", { text: c.ranking.toLocaleString() }),
+            el("td", { text: `${c.problems_solved}/${c.total_problems}` }),
+            el("td", { text: Math.round(c.rating) }))))));
+  } catch (e) {
+    box.replaceChildren(el("p", { class: "meta", text: `Couldn't load contests: ${e.message}` }));
+  }
+}
+
+// One series -> no legend box (the card title names it). 2px line, end dot + direct label,
+// hairline gridlines, crosshair tooltip on hover; the table above is the accessible view.
+function ratingChart(history) {
+  if (history.length < 2) return el("p", { class: "meta", text: "Your rating chart appears after your second contest." });
+  const NS = "http://www.w3.org/2000/svg";
+  const svg = (tag, attrs = {}) => {
+    const n = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+    return n;
+  };
+  const label = (x, y, text, anchor = "start") => {
+    const t = svg("text", { x, y, "text-anchor": anchor });
+    t.textContent = text;
+    return t;
+  };
+  const W = 900, H = 240, L = 52, R = 72, T = 14, B = 28;
+  const pts = history.map((c) => ({ t: new Date(c.start_time).getTime(), r: c.rating, c }));
+  const lo = Math.floor((Math.min(...pts.map((p) => p.r)) - 50) / 100) * 100;
+  const hi = Math.ceil((Math.max(...pts.map((p) => p.r)) + 50) / 100) * 100;
+  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
+  const x = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R);
+  const y = (r) => T + (1 - (r - lo) / (hi - lo)) * (H - T - B);
+  const first = pts[0], last = pts[pts.length - 1];
+  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img",
+    "aria-label": `Contest rating over ${pts.length} contests, from ${Math.round(first.r)} to ${Math.round(last.r)}` });
+
+  const stepV = hi - lo > 600 ? 200 : 100;
+  for (let v = lo; v <= hi; v += stepV) {
+    root.append(svg("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }),
+                label(L - 8, y(v) + 4, v.toLocaleString(), "end"));
+  }
+  for (const [name, val] of [["Knight", 1850], ["Guardian", 2200]]) {
+    if (val > lo && val < hi) {
+      // Label sits just above the line at its LEFT end, so it never collides with the end value.
+      root.append(svg("line", { class: "ref", x1: L, x2: W - R, y1: y(val), y2: y(val) }),
+                  label(L + 6, y(val) - 5, `${name} (${val.toLocaleString()})`));
+    }
+  }
+  const month = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", year: "numeric" });
+  root.append(label(x(first.t), H - 8, month(first.t)), label(x(last.t), H - 8, month(last.t), "end"));
+  root.append(svg("path", { class: "line",
+    d: pts.map((p, k) => `${k ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.r).toFixed(1)}`).join("") }));
+  root.append(svg("circle", { class: "dot", cx: x(last.t), cy: y(last.r), r: 5 }),
+              label(x(last.t) + 10, y(last.r) + 4, Math.round(last.r).toLocaleString()));
+
+  const cross = svg("line", { class: "cross", y1: T, y2: H - B, visibility: "hidden" });
+  const marker = svg("circle", { class: "dot", r: 5, visibility: "hidden" });
+  const hit = svg("rect", { x: L - 10, y: 0, width: W - L - R + 20, height: H, fill: "transparent" });
+  hit.addEventListener("pointermove", (ev) => {
+    const box = root.getBoundingClientRect();
+    const mx = ((ev.clientX - box.left) / box.width) * W;
+    const p = pts.reduce((a, b) => (Math.abs(x(b.t) - mx) < Math.abs(x(a.t) - mx) ? b : a));
+    cross.setAttribute("x1", x(p.t)); cross.setAttribute("x2", x(p.t));
+    marker.setAttribute("cx", x(p.t)); marker.setAttribute("cy", y(p.r));
+    cross.setAttribute("visibility", "visible"); marker.setAttribute("visibility", "visible");
+    showTip(ev, `${Math.round(p.r)} rating · ${p.c.title} · rank ${p.c.ranking.toLocaleString()} · solved ${p.c.problems_solved}/${p.c.total_problems}`, hit);
+  });
+  hit.addEventListener("pointerleave", () => {
+    cross.setAttribute("visibility", "hidden"); marker.setAttribute("visibility", "hidden"); hideTip();
+  });
+  root.append(cross, marker, hit);
+  return root;
 }
 
 // Start with ?u=<username> from the address bar, else the last username used here.

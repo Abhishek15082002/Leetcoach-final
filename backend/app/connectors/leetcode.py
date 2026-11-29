@@ -79,6 +79,25 @@ class SubmissionPage(BaseModel):
     last_key: str | None
 
 
+class ContestEntry(BaseModel):
+    title: str
+    start_time: datetime
+    rating: float
+    ranking: int
+    problems_solved: int
+    total_problems: int
+
+
+class ContestInfo(BaseModel):
+    attended: int
+    rating: float
+    global_ranking: int | None
+    total_participants: int | None
+    top_percentage: float | None  # 0.9 = top 0.9%
+    badge: str | None  # "Knight", "Guardian" or None
+    history: list[ContestEntry]
+
+
 @dataclass(frozen=True)
 class Credentials:
     """A user's LeetCode browser cookies. Lets us read their FULL private history."""
@@ -126,6 +145,17 @@ query recentAc($username: String!, $limit: Int!) {
 
 WHO_AM_I_QUERY = """
 query whoAmI { userStatus { username isSignedIn } }
+"""
+
+CONTEST_QUERY = """
+query contest($username: String!) {
+  userContestRanking(username: $username) {
+    attendedContestsCount rating globalRanking totalParticipants topPercentage badge { name }
+  }
+  userContestRankingHistory(username: $username) {
+    attended rating ranking problemsSolved totalProblems contest { title startTime }
+  }
+}
 """
 
 # Needs cookies. Returns ALL statuses (Accepted, Wrong Answer, TLE...), newest first.
@@ -233,4 +263,32 @@ class LeetCodeClient:
         data = self._query(SUBMISSION_LIST_QUERY, variables, credentials)["submissionList"]
         return SubmissionPage(
             submissions=data["submissions"], has_next=data["hasNext"], last_key=data["lastKey"]
+        )
+
+    def get_contest_info(self, username: str) -> ContestInfo | None:
+        """Public contest rating + history. None if the user never entered a contest."""
+        data = self._query(CONTEST_QUERY, {"username": username})
+        ranking = data.get("userContestRanking")
+        if not ranking or not ranking.get("attendedContestsCount"):
+            return None
+        history = [
+            ContestEntry(
+                title=h["contest"]["title"],
+                start_time=datetime.fromtimestamp(h["contest"]["startTime"], tz=UTC),
+                rating=h["rating"],
+                ranking=h["ranking"],
+                problems_solved=h["problemsSolved"],
+                total_problems=h["totalProblems"],
+            )
+            for h in data.get("userContestRankingHistory") or []
+            if h["attended"]
+        ]
+        return ContestInfo(
+            attended=ranking["attendedContestsCount"],
+            rating=ranking["rating"],
+            global_ranking=ranking.get("globalRanking"),
+            total_participants=ranking.get("totalParticipants"),
+            top_percentage=ranking.get("topPercentage"),
+            badge=(ranking.get("badge") or {}).get("name"),
+            history=history,
         )
