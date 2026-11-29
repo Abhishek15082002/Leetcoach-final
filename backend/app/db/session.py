@@ -7,7 +7,10 @@ from app.core.config import get_settings
 
 settings = get_settings()
 
-_connect_args = {"check_same_thread": False} if settings.database_url.startswith("sqlite") else {}
+if settings.database_url.startswith("sqlite"):
+    _connect_args: dict = {"check_same_thread": False}
+else:
+    _connect_args = {"connect_timeout": 5}  # fail fast if Postgres isn't running
 
 engine = create_engine(
     settings.database_url,
