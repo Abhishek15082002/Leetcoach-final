@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.connectors.leetcode import Credentials, SubmissionPage, SubmissionRecord
 from app.models import Problem, Profile, Submission
+from app.recommender.service import record_outcomes
 from app.services.catalog_sync import get_or_create_leetcode
 
 
@@ -41,6 +42,7 @@ class UserSyncResult:
     fetched: int = 0
     added: int = 0
     unknown_problems: int = 0  # slug not in our catalog yet -> run the catalog sync
+    recommendations_solved: int = 0  # our earlier recommendations that are now solved
     warnings: list[str] = field(default_factory=list)
 
 
@@ -87,6 +89,7 @@ def sync_user(
     else:
         records = source.get_recent_accepted(username)
 
+    new_accepted: list[tuple[int, datetime]] = []
     for record in records:
         result.fetched += 1
         if record.id in known_ids:
@@ -107,6 +110,11 @@ def sync_user(
         )
         known_ids.add(record.id)
         result.added += 1
+        if record.status == "Accepted":
+            new_accepted.append((problem_id, record.submitted_at))
+
+    db.flush()
+    result.recommendations_solved = record_outcomes(db, profile.id, new_accepted)
 
     if result.mode == "full":
         profile.history_mode = "full"  # once we have the full history, it stays full

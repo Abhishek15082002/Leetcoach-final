@@ -3,11 +3,13 @@
 from datetime import datetime
 
 from sqlalchemy import (
+    JSON,
     Boolean,
     Column,
     DateTime,
     Float,
     ForeignKey,
+    Index,
     String,
     Table,
     UniqueConstraint,
@@ -99,4 +101,26 @@ class Submission(Base):
     submitted_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
-__all__ = ["Base", "Platform", "Tag", "Problem", "Profile", "Submission", "problem_tags"]
+class Recommendation(Base):
+    """Every problem we recommended, and whether it got solved. This is the training data
+    for the step-10 ML model: label = "solved within 7 days of being recommended"."""
+
+    __tablename__ = "recommendations"
+    __table_args__ = (Index("ix_recommendations_profile_problem", "profile_id", "problem_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    profile_id: Mapped[int] = mapped_column(ForeignKey("profiles.id", ondelete="CASCADE"))
+    problem_id: Mapped[int] = mapped_column(ForeignKey("problems.id", ondelete="CASCADE"))
+    kind: Mapped[str] = mapped_column(String(20))  # weak-topic, challenge, ...
+    focus_tag: Mapped[str] = mapped_column(String(100))
+    score: Mapped[float] = mapped_column(Float)
+    # Snapshot of the inputs (fit, need, bridge) -> features for the ML model later.
+    features: Mapped[dict] = mapped_column(JSON, default=dict)
+    recommended_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    solved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+__all__ = [
+    "Base", "Platform", "Tag", "Problem", "Profile", "Submission", "Recommendation",
+    "problem_tags",
+]  # fmt: skip

@@ -36,3 +36,13 @@ def client(db: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_db] = lambda: db
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+@pytest.fixture(autouse=True)
+def _fresh_catalog_cache() -> Iterator[None]:
+    """The recommender caches the catalog in memory; each test must start clean."""
+    import app.recommender.loader as loader
+
+    loader._catalog_cache = None
+    yield
+    loader._catalog_cache = None
