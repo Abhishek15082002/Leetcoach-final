@@ -48,16 +48,30 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 
 ## Run the backend locally
 
-```bash
-docker compose up -d --build    # Postgres + Redis + background worker (needs Docker Desktop)
+**Easiest (Windows):** open Docker Desktop, wait for "Engine running", then double-click **`start-api.bat`** and open http://127.0.0.1:8000/docs.
+
+**Or type it** (PowerShell, inside the project folder):
+
+```powershell
+docker compose up -d --build                      # Postgres + Redis + background worker
+cd backend
+.venv\Scripts\python -m uvicorn app.main:app --reload   # API -> http://127.0.0.1:8000/docs
+.venv\Scripts\python -m pytest                          # run tests
+```
+
+We call `.venv\Scripts\python` directly instead of "activating" the venv, because Windows
+blocks the activate script by default ("running scripts is disabled on this system").
+
+**First time on a new PC** (once):
+
+```powershell
 cd backend
 python -m venv .venv
-.venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
-pip install -e ".[dev]"
-copy .env.example .env          # macOS/Linux: cp
-alembic upgrade head            # create tables
-uvicorn app.main:app --reload   # http://127.0.0.1:8000/docs
-pytest                          # run tests
+.venv\Scripts\python -m pip install -e ".[dev]"
+copy .env.example .env
+.venv\Scripts\python -m alembic upgrade head          # create tables
+.venv\Scripts\python -m app.scripts.sync_catalog      # download all problems (~1 min)
+.venv\Scripts\python -m app.scripts.seed_sheets       # load Blind 75, company sheets...
 ```
 
 ### Background syncs
