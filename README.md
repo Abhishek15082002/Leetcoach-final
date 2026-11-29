@@ -36,7 +36,7 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 ## Roadmap
 
 - [x] **Step 1** — Backend skeleton, schema, migrations, health check
-- [ ] **Step 2** — Data: Docker ✅ · LeetCode client ✅ · catalog sync ✅ · user sync (all attempts, incl. wrong) · background jobs (RQ)
+- [x] **Step 2** — Data: Docker · LeetCode client · catalog sync · user sync (all attempts, incl. wrong) · background jobs (RQ)
 - [ ] **Step 3** — Analytics API: topic mastery, **true mastery score**, heatmap, streaks
 - [ ] **Step 4** — Recommender v1 (rules): Today's plan + Pick a topic, with reasons; log outcomes for ML
 - [ ] **Step 5** — Sheets: famous sheets + company-wise sheets (open dataset, license checked, source credited)
@@ -49,7 +49,7 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 ## Run the backend locally
 
 ```bash
-docker compose up -d            # start Postgres + Redis (needs Docker Desktop running)
+docker compose up -d --build    # Postgres + Redis + background worker (needs Docker Desktop)
 cd backend
 python -m venv .venv
 .venv\Scripts\activate          # Windows  (macOS/Linux: source .venv/bin/activate)
@@ -60,6 +60,19 @@ uvicorn app.main:app --reload   # http://127.0.0.1:8000/docs
 pytest                          # run tests
 ```
 
+### Background syncs
+
+Syncs run as **RQ jobs** in the `worker` container (RQ needs Linux, so the worker lives in Docker; the API can run on Windows). The API answers instantly with a job id:
+
+```bash
+curl -X POST localhost:8000/sync/catalog          # -> {"job_id": "catalog-sync"}
+curl -X POST localhost:8000/sync/users/<username> # -> {"job_id": "user-sync-<username>"}
+curl localhost:8000/jobs/catalog-sync             # -> status, progress, result / error
+```
+
+After changing backend code, rebuild the worker: `docker compose up -d --build worker`.
+Logs: `docker compose logs -f worker`.
+
 ## Project layout
 
 ```
@@ -69,7 +82,11 @@ backend/
     core/config.py     settings from .env
     db/session.py      engine, session, Base
     models/            Platform, Tag, Problem, Profile, Submission
-    api/routes/        HTTP endpoints
+    api/routes/        HTTP endpoints (health, sync, jobs)
+    connectors/        LeetCode GraphQL client
+    services/          catalog sync, user sync
+    jobs/              RQ queue + job functions (run by the worker)
+    scripts/           terminal commands (sync_catalog, sync_user)
   alembic/             database migrations
   tests/
 ```

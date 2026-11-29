@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     app_name: str = "LeetCoach API"
     environment: str = "development"
     database_url: str = "sqlite:///./leetcoach.db"
+    redis_url: str = "redis://localhost:6379/0"
 
     # Optional: YOUR LeetCode cookies, for full-history sync from the terminal script.
     leetcode_session: str | None = None

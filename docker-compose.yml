@@ -20,5 +20,22 @@ services:
     ports:
       - "6379:6379"
 
+  # Runs background jobs (syncs). Rebuild after code changes: `docker compose up -d --build worker`
+  worker:
+    build: ./backend
+    env_file:
+      - path: ./backend/.env       # picks up optional LEETCODE_SESSION / LEETCODE_CSRF_TOKEN
+        required: false
+    environment:
+      # Inside Docker, other containers are reached by SERVICE NAME, not "localhost".
+      DATABASE_URL: postgresql+psycopg://leetcoach:leetcoach@postgres:5432/leetcoach
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
 volumes:
   pgdata:

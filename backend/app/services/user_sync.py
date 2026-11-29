@@ -7,6 +7,7 @@ Two modes:
 Incremental: we remember LeetCode's submission ids, so a re-sync only adds what's new.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal, Protocol
@@ -50,6 +51,7 @@ def sync_user(
     credentials: Credentials | None = None,
     *,
     max_pages: int = 500,  # safety limit: 500 pages x 20 = 10,000 submissions
+    on_progress: Callable[[int], None] | None = None,  # called with "pages read so far"
 ) -> UserSyncResult:
     if not source.username_exists(username):
         raise UserNotFoundError(f"LeetCode user '{username}' does not exist")
@@ -81,7 +83,7 @@ def sync_user(
             result.mode = "full"
 
     if result.mode == "full":
-        records = _fetch_full_history(source, credentials, known_ids, max_pages)
+        records = _fetch_full_history(source, credentials, known_ids, max_pages, on_progress)
     else:
         records = source.get_recent_accepted(username)
 
@@ -116,15 +118,18 @@ def _fetch_full_history(
     credentials: Credentials,
     known_ids: set[str],
     max_pages: int,
+    on_progress: Callable[[int], None] | None = None,
 ) -> list[SubmissionRecord]:
     """Walk the history newest -> oldest. Stop at the first page with nothing new on it:
     everything older than that was saved by a previous sync."""
     records: list[SubmissionRecord] = []
     offset, last_key = 0, None
-    for _ in range(max_pages):
+    for pages_read in range(1, max_pages + 1):
         page = source.get_submission_page(credentials, offset=offset, last_key=last_key)
         new = [s for s in page.submissions if s.id not in known_ids]
         records.extend(new)
+        if on_progress:
+            on_progress(pages_read)
         if not page.has_next or (known_ids and not new):
             break
         offset += len(page.submissions)
