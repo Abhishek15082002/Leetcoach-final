@@ -37,7 +37,7 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 
 - [x] **Step 1** — Backend skeleton, schema, migrations, health check
 - [x] **Step 2** — Data: Docker · LeetCode client · catalog sync · user sync (all attempts, incl. wrong) · background jobs (RQ)
-- [ ] **Step 3** — Analytics API: topic mastery, **true mastery score**, heatmap, streaks
+- [x] **Step 3** — Analytics API: topic mastery, **true mastery score**, heatmap, streaks
 - [ ] **Step 4** — Recommender v1 (rules): Today's plan + Pick a topic, with reasons; log outcomes for ML
 - [ ] **Step 5** — Sheets: famous sheets + company-wise sheets (open dataset, license checked, source credited)
 - [ ] **Step 6** — Next.js dashboard for everything above
@@ -82,9 +82,10 @@ backend/
     core/config.py     settings from .env
     db/session.py      engine, session, Base
     models/            Platform, Tag, Problem, Profile, Submission
-    api/routes/        HTTP endpoints (health, sync, jobs)
+    api/routes/        HTTP endpoints (health, sync, jobs, users)
     connectors/        LeetCode GraphQL client
     services/          catalog sync, user sync
+    analytics/         true mastery, heatmap, streaks (pure functions)
     jobs/              RQ queue + job functions (run by the worker)
     scripts/           terminal commands (sync_catalog, sync_user)
   alembic/             database migrations

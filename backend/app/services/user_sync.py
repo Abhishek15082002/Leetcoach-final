@@ -108,6 +108,8 @@ def sync_user(
         known_ids.add(record.id)
         result.added += 1
 
+    if result.mode == "full":
+        profile.history_mode = "full"  # once we have the full history, it stays full
     profile.last_synced_at = datetime.now(UTC)
     db.commit()
     return result

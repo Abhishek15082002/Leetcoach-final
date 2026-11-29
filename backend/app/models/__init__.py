@@ -76,6 +76,8 @@ class Profile(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     platform_id: Mapped[int] = mapped_column(ForeignKey("platforms.id", ondelete="CASCADE"))
     username: Mapped[str] = mapped_column(String(100))
+    # "public" = only the last ~20 accepted solves; "full" = complete history incl. wrong attempts
+    history_mode: Mapped[str] = mapped_column(String(10), default="public", server_default="public")
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
