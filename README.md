@@ -48,7 +48,7 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 
 ## Run the backend locally
 
-**Easiest (Windows):** open Docker Desktop, wait for "Engine running", then double-click **`start-api.bat`** and open http://127.0.0.1:8000/docs.
+**Easiest (Windows):** open Docker Desktop, wait for "Engine running", then double-click **`start-api.bat`** and open **http://127.0.0.1:8000** (the app). Developers: the API explorer is at http://127.0.0.1:8000/docs.
 
 **Or type it** (PowerShell, inside the project folder):
 

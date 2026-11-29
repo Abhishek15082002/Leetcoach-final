@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LeetCoach</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f6f7f9; --surface: #ffffff; --border: rgba(11,11,11,0.10);
+    --ink: #191919; --ink-2: #5f6368; --accent: #257de0; --accent-ink: #ffffff;
+    --track: #cce3fd; --fill: #257de0; --zero: #ebedf0;
+    --h1: #84b9f3; --h2: #338ced; --h3: #1b64be; --h4: #0e3d7e;
+    --good: #006c10; --warn-bg: #fff7e0; --warn-ink: #6b4e00; --err-bg: #fdecec; --err-ink: #a11d1e;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      color-scheme: dark;
+      --page: #0b0b0b; --surface: #191919; --border: rgba(255,255,255,0.10);
+      --ink: #efefef; --ink-2: #9c9c9c; --accent: #338ced; --accent-ink: #ffffff;
+      --track: #0e3d7e; --fill: #338ced; --zero: #2a2a2a;
+      --h1: #1757ac; --h2: #2370cd; --h3: #519ced; --h4: #9dc8f7;
+      --good: #53c556; --warn-bg: #2e2508; --warn-ink: #f5d27a; --err-bg: #3a1414; --err-ink: #ff9b9b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 20px; }
+  header h1 { margin: 0; font-size: 24px; }
+  header p { margin: 0; color: var(--ink-2); }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+          padding: 18px 20px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 4px; font-size: 17px; }
+  .card .sub { margin: 0 0 14px; color: var(--ink-2); font-size: 13px; }
+  form.search { display: flex; gap: 10px; flex-wrap: wrap; }
+  input[type=text], select { flex: 1 1 220px; font: inherit; padding: 10px 12px; border-radius: 8px;
+          border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
+  input[type=text]:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+  button { font: inherit; font-weight: 600; padding: 10px 16px; border-radius: 8px; border: 0;
+           background: var(--accent); color: var(--accent-ink); cursor: pointer; }
+  button.ghost { background: transparent; color: var(--accent); border: 1px solid var(--border); }
+  button:disabled { opacity: .55; cursor: progress; }
+  .notice { padding: 10px 14px; border-radius: 8px; margin: 12px 0 0; font-size: 14px; }
+  .notice.warn { background: var(--warn-bg); color: var(--warn-ink); }
+  .notice.err { background: var(--err-bg); color: var(--err-ink); }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .grow { flex: 1; }
+
+  /* KPI row */
+  .kpis { display: grid; grid-template-columns: 1.4fr repeat(3, 1fr); gap: 12px; }
+  .kpis2 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 12px; }
+  .tile { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .tile .label { color: var(--ink-2); font-size: 13px; }
+  .tile .value { font-size: 26px; font-weight: 600; }
+  .tile.hero .value { font-size: 48px; line-height: 1.1; }
+  @media (max-width: 700px) { .kpis, .kpis2 { grid-template-columns: 1fr 1fr; } }
+
+  /* Recommendations */
+  .recs { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .rec { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; }
+  .rec a { color: var(--ink); font-weight: 600; text-decoration: none; }
+  .rec a:hover { text-decoration: underline; color: var(--accent); }
+  .meta { color: var(--ink-2); font-size: 13px; }
+  .pill { display: inline-block; font-size: 12px; padding: 1px 8px; border-radius: 999px;
+          border: 1px solid var(--border); color: var(--ink-2); margin-left: 6px; }
+  .reason { margin: 6px 0 0; font-size: 14px; }
+
+  /* Meter list (mastery, sheet progress) */
+  .meters { display: grid; gap: 8px; }
+  .meter { display: grid; grid-template-columns: minmax(120px, 220px) 1fr 150px; gap: 12px; align-items: center; }
+  .meter .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meter .name small { color: var(--ink-2); }
+  .bar { height: 8px; border-radius: 999px; background: var(--track); overflow: hidden; }
+  .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--fill); }
+  .meter .fig { text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 13px; }
+  .meter.clickable { cursor: pointer; border-radius: 6px; }
+  .meter.clickable:hover .name { color: var(--accent); }
+  @media (max-width: 560px) { .meter { grid-template-columns: 1fr 130px; } .meter .bar { grid-column: 1 / -1; grid-row: 2; } }
+
+  /* Heatmap */
+  .heat-scroll { overflow-x: auto; padding-bottom: 4px; }
+  .heat { display: grid; grid-auto-flow: column; grid-template-rows: repeat(7, 11px); gap: 2px; width: max-content; }
+  .heat .c { width: 11px; height: 11px; border-radius: 2px; background: var(--zero); }
+  .heat .c[data-l="1"] { background: var(--h1); } .heat .c[data-l="2"] { background: var(--h2); }
+  .heat .c[data-l="3"] { background: var(--h3); } .heat .c[data-l="4"] { background: var(--h4); }
+  .heat .c:focus { outline: 2px solid var(--ink); outline-offset: 1px; }
+  .legend { display: flex; gap: 4px; align-items: center; color: var(--ink-2); font-size: 12px; margin-top: 8px; }
+  .legend .c { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+  #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface);
+         padding: 6px 10px; border-radius: 6px; font-size: 13px; z-index: 10; }
+  details { margin-top: 10px; } summary { cursor: pointer; color: var(--ink-2); font-size: 13px; }
+  table { border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+  td, th { padding: 4px 12px 4px 0; text-align: left; font-variant-numeric: tabular-nums; }
+
+  /* Sheet detail */
+  .sheet-sec h3 { font-size: 14px; margin: 16px 0 6px; color: var(--ink-2); }
+  .sheet-list { list-style: none; margin: 0; padding: 0; columns: 2 280px; column-gap: 24px; }
+  .sheet-list li { break-inside: avoid; padding: 3px 0; font-size: 14px; }
+  .sheet-list a { color: var(--ink); text-decoration: none; } .sheet-list a:hover { color: var(--accent); }
+  .st { display: inline-block; width: 70px; font-size: 12px; color: var(--ink-2); }
+  .st.solved { color: var(--good); font-weight: 600; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .tabs button { background: transparent; color: var(--ink-2); border: 1px solid var(--border); padding: 6px 12px; }
+  .tabs button[aria-selected="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  footer { color: var(--ink-2); font-size: 12px; margin-top: 24px; }
+  footer a { color: var(--ink-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>LeetCoach</h1>
+    <p>Your LeetCode coach: strengths, weak spots and what to solve next.</p>
+  </header>
+
+  <section class="card">
+    <form class="search" id="search">
+      <input type="text" id="username" placeholder="Your LeetCode username" autocomplete="off" required>
+      <button type="submit" id="go">Show my dashboard</button>
+      <button type="button" class="ghost" id="sync" hidden>Sync latest data</button>
+    </form>
+    <div id="status"></div>
+  </section>
+
+  <div id="dash" hidden>
+    <section>
+      <div class="kpis" id="kpis"></div>
+      <div class="kpis2" id="kpis2"></div>
+      <div id="modeNote"></div>
+    </section>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Today's plan</h2>
+      <p class="sub">Picked for your weak and rusty topics, a bit harder than what you usually solve.</p>
+      <ul class="recs" id="recs"></ul>
+    </section>
+
+    <section class="card">
+      <div class="row"><h2 class="grow">Solving activity</h2><span class="meta" id="streakText"></span></div>
+      <p class="sub">Problems solved per day, last 12 months (your time zone).</p>
+      <div class="heat-scroll"><div class="heat" id="heat" role="img" aria-label="Daily solves heatmap"></div></div>
+      <div class="legend">Less <span class="c" style="background:var(--zero)"></span><span class="c" style="background:var(--h1)"></span><span class="c" style="background:var(--h2)"></span><span class="c" style="background:var(--h3)"></span><span class="c" style="background:var(--h4)"></span> More</div>
+      <details><summary>Show active days as a table</summary><table id="heatTable"></table></details>
+    </section>
+
+    <section class="card">
+      <h2>Topic mastery</h2>
+      <p class="sub">0–100, based on how you solve (first-try accepts, retries, time), not just how many. Click a topic for problems to practise.</p>
+      <div class="meters" id="topics"></div>
+      <button class="ghost" id="moreTopics" style="margin-top:12px" hidden>Show all topics</button>
+      <div id="topicRecs" style="margin-top:14px"></div>
+    </section>
+
+    <section class="card">
+      <h2>Sheets</h2>
+      <p class="sub">Famous interview lists and company-wise lists. Click one to see every problem.</p>
+      <div class="tabs" role="tablist">
+        <button role="tab" aria-selected="true" data-kind="famous">Famous sheets</button>
+        <button role="tab" aria-selected="false" data-kind="company">Companies</button>
+      </div>
+      <input type="text" id="companyFilter" placeholder="Search companies, e.g. Amazon" hidden style="margin-bottom:12px;width:100%">
+      <div class="meters" id="sheets"></div>
+      <div id="sheetDetail"></div>
+    </section>
+  </div>
+
+  <footer>
+    Data from LeetCode's public API (not affiliated with LeetCode). Sheets: Blind 75 &amp; Grind 75 by Yangshun Tay,
+    NeetCode 150 by NeetCode, company lists from hxu296 (MIT, as of May 2022). Developer API: <a href="/docs">/docs</a>
+  </footer>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+// All data is inserted with textContent (never innerHTML), so nothing from the API can run as code.
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "text") n.textContent = v;
+    else if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v);
+  }
+  kids.flat().forEach((c) => c != null && n.append(c));
+  return n;
+};
+const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+let user = null, sheetKind = "famous", allTopics = [], sheetsCache = [];
+
+async function api(path, opts) {
+  const res = await fetch(path, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) { const e = new Error(body.detail || `Error ${res.status}`); e.status = res.status; throw e; }
+  return body;
+}
+function setStatus(text, kind = "") {
+  $("status").replaceChildren(text ? el("p", { class: `notice ${kind}`, text }) : "");
+}
+
+// ---------- load + sync ----------
+$("search").addEventListener("submit", (e) => { e.preventDefault(); load($("username").value.trim()); });
+$("sync").addEventListener("click", () => sync(user));
+
+async function load(name) {
+  if (!name) return;
+  user = name;
+  try { localStorage.setItem("lc-user", name); } catch {}
+  $("go").disabled = true;
+  setStatus("Loading…");
+  try {
+    await renderAll();
+    setStatus("");
+    $("sync").hidden = false;
+  } catch (e) {
+    if (e.status === 404) { $("dash").hidden = true; await sync(name, true); }
+    else setStatus(e.message, "err");
+  } finally { $("go").disabled = false; }
+}
+
+async function sync(name, firstTime = false) {
+  $("sync").disabled = true; $("go").disabled = true;
+  setStatus(firstTime ? `First time here - downloading ${name}'s LeetCode data…` : "Syncing latest data…");
+  try {
+    const { job_id } = await api(`/sync/users/${encodeURIComponent(name)}`, { method: "POST" });
+    for (let i = 0; i < 600; i++) {
+      const job = await api(`/jobs/${encodeURIComponent(job_id)}`);
+      if (job.status === "finished") break;
+      if (job.status === "failed") throw new Error(job.error.replace(/^.*Error: /, ""));
+      const p = job.progress && job.progress.pages ? ` (page ${job.progress.pages})` : "";
+      setStatus(`Syncing ${name}… ${job.status}${p}`);
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+    await renderAll();
+    setStatus("");
+    $("sync").hidden = false;
+  } catch (e) {
+    const hint = /fetch|network/i.test(e.message) ? " Is Docker Desktop running?" : "";
+    setStatus(`Couldn't sync: ${e.message}.${hint}`, "err");
+  } finally { $("sync").disabled = false; $("go").disabled = false; }
+}
+
+async function renderAll() {
+  const u = encodeURIComponent(user);
+  const [summary, topics, activity, recs, sheets] = await Promise.all([
+    api(`/users/${u}/summary`),
+    api(`/users/${u}/topics`),
+    api(`/users/${u}/activity?days=365&tz=${encodeURIComponent(TZ)}`),
+    api(`/users/${u}/recommendations/today?n=6`),
+    api(`/users/${u}/sheets`),
+  ]);
+  $("dash").hidden = false;
+  renderKpis(summary, activity.streaks);
+  renderRecs($("recs"), recs.problems);
+  renderHeatmap(activity);
+  allTopics = topics.topics;
+  renderTopics(false);
+  sheetsCache = sheets;
+  renderSheets();
+  $("topicRecs").replaceChildren(); $("sheetDetail").replaceChildren();
+}
+
+// ---------- KPIs ----------
+function tile(label, value, hero = false) {
+  return el("div", { class: hero ? "tile hero" : "tile" },
+    el("div", { class: "label", text: label }), el("div", { class: "value", text: value }));
+}
+function renderKpis(s, streaks) {
+  const d = s.solved_by_difficulty;
+  $("kpis").replaceChildren(tile("Problems solved", s.solved.toLocaleString(), true),
+    tile("Easy", d.Easy), tile("Medium", d.Medium), tile("Hard", d.Hard));
+  const pct = (x) => (x == null ? "—" : `${Math.round(x * 100)}%`);
+  $("kpis2").replaceChildren(
+    tile("Current streak", `${streaks.current} day${streaks.current === 1 ? "" : "s"}`),
+    tile("Longest streak", `${streaks.longest} day${streaks.longest === 1 ? "" : "s"}`),
+    tile("Accepted on first try", pct(s.first_try_rate)));
+  $("modeNote").replaceChildren(s.note ? el("p", { class: "notice warn", text:
+    "Only your last ~20 solves are visible to LeetCoach (LeetCode's public limit), so mastery is approximate. Full-history sync with your own cookies is coming in a later step." }) : "");
+}
+
+// ---------- Recommendations ----------
+const KIND = { "weak-topic": "weak topic", "rusty-topic": "revision", "new-topic": "new topic",
+               challenge: "challenge", unfinished: "unfinished", topic: "" };
+function renderRecs(list, problems) {
+  if (!problems.length) { list.replaceChildren(el("li", { class: "meta", text: "No recommendations yet." })); return; }
+  list.replaceChildren(...problems.map((p) => el("li", { class: "rec" },
+    el("div", {},
+      el("a", { href: p.url, target: "_blank", rel: "noopener", text: p.title }),
+      el("span", { class: "pill", text: p.difficulty }),
+      KIND[p.kind] ? el("span", { class: "pill", text: KIND[p.kind] }) : null),
+    el("div", { class: "meta", text: `${p.ac_rate}% acceptance · ${p.tags.slice(0, 3).join(", ")}` }),
+    el("p", { class: "reason", text: p.reason }))));
+}
+
+// ---------- Heatmap ----------
+const level = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4);
+const fmtDay = (iso) => new Date(iso + "T00:00:00").toLocaleDateString(undefined,
+  { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+function renderHeatmap(activity) {
+  const days = activity.heatmap;
+  const heat = $("heat");
+  const cells = [];
+  const firstDow = new Date(days[0].date + "T00:00:00").getDay();
+  for (let i = 0; i < firstDow; i++) cells.push(el("span", { style: "visibility:hidden" }));
+  for (const d of days) {
+    const text = `${d.solved} problem${d.solved === 1 ? "" : "s"} solved · ${fmtDay(d.date)}`;
+    const c = el("span", { class: "c", "data-l": level(d.solved), tabindex: "0", "aria-label": text });
+    const show = (ev) => showTip(ev, text, c);
+    c.addEventListener("pointermove", show); c.addEventListener("focus", show);
+    c.addEventListener("pointerleave", hideTip); c.addEventListener("blur", hideTip);
+    cells.push(c);
+  }
+  heat.replaceChildren(...cells);
+  heat.parentElement.scrollLeft = heat.scrollWidth;
+  const s = activity.streaks;
+  $("streakText").textContent = s.last_active ? `Last solve: ${fmtDay(s.last_active)}` : "No solves yet";
+  const active = days.filter((d) => d.solved > 0).reverse();
+  $("heatTable").replaceChildren(
+    el("tr", {}, el("th", { text: "Day" }), el("th", { text: "Solved" }), el("th", { text: "Submissions" })),
+    ...(active.length ? active.map((d) => el("tr", {}, el("td", { text: fmtDay(d.date) }),
+        el("td", { text: d.solved }), el("td", { text: d.submissions })))
+      : [el("tr", {}, el("td", { text: "No active days in this period" }))]));
+}
+function showTip(ev, text, cell) {
+  const tip = $("tip"); tip.textContent = text; tip.hidden = false;
+  const r = cell.getBoundingClientRect();
+  const x = ev.clientX ?? r.left + r.width / 2, y = ev.clientY ?? r.top;
+  tip.style.left = Math.min(x + 12, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = Math.max(y - 36, 8) + "px";
+}
+function hideTip() { $("tip").hidden = true; }
+
+// ---------- Meter lists ----------
+function meter(name, sub, ratio, figure, onclick) {
+  const props = { class: onclick ? "meter clickable" : "meter" };
+  if (onclick) Object.assign(props, { role: "button", tabindex: "0", onclick,
+    onkeydown: (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onclick()) });
+  const pct = Math.max(0, Math.min(100, ratio * 100));
+  return el("div", props,
+    el("div", { class: "name", title: name }, name, sub ? el("small", { text: ` · ${sub}` }) : null),
+    el("div", { class: "bar", role: "meter", "aria-valuemin": "0", "aria-valuemax": "100",
+                "aria-valuenow": String(Math.round(pct)), "aria-label": name },
+       el("span", { style: `width:${pct}%` })),
+    el("div", { class: "fig", text: figure }));
+}
+
+function renderTopics(all) {
+  const list = all ? allTopics : allTopics.slice(0, 12);
+  $("topics").replaceChildren(...(list.length ? list.map((t) =>
+    meter(t.name, `${t.solved} solved`, t.true_mastery / 100, `${t.true_mastery}/100 · ${t.level}`,
+          () => topicRecs(t))) : [el("p", { class: "meta", text: "No topics yet - solve a few problems and sync." })]));
+  $("moreTopics").hidden = all || allTopics.length <= 12;
+}
+$("moreTopics").addEventListener("click", () => renderTopics(true));
+
+async function topicRecs(t) {
+  const box = $("topicRecs");
+  box.replaceChildren(el("p", { class: "meta", text: `Finding ${t.name} problems for your level…` }));
+  try {
+    const r = await api(`/users/${encodeURIComponent(user)}/recommendations/topics/${encodeURIComponent(t.slug)}?n=5`);
+    const ul = el("ul", { class: "recs" });
+    renderRecs(ul, r.problems);
+    box.replaceChildren(el("h3", { text: `Practise ${t.name}`, style: "margin:0 0 8px;font-size:15px" }), ul);
+    box.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (e) { box.replaceChildren(el("p", { class: "notice err", text: e.message })); }
+}
+
+// ---------- Sheets ----------
+document.querySelectorAll(".tabs button").forEach((b) => b.addEventListener("click", () => {
+  sheetKind = b.dataset.kind;
+  document.querySelectorAll(".tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+  $("companyFilter").hidden = sheetKind !== "company";
+  $("sheetDetail").replaceChildren();
+  renderSheets();
+}));
+$("companyFilter").addEventListener("input", renderSheets);
+
+function renderSheets() {
+  const q = $("companyFilter").value.trim().toLowerCase();
+  let list = sheetsCache.filter((s) => s.kind === sheetKind);
+  if (sheetKind === "company") {
+    list = list.filter((s) => !q || s.name.toLowerCase().includes(q))
+               .sort((a, b) => b.total - a.total).slice(0, q ? 50 : 15);
+  }
+  $("sheets").replaceChildren(...(list.length ? list.map((s) =>
+    meter(s.name, null, s.solved / s.total, `${s.solved}/${s.total}`, () => sheetDetail(s.slug)))
+    : [el("p", { class: "meta", text: "No matching sheets." })]));
+}
+
+async function sheetDetail(slug) {
+  const box = $("sheetDetail");
+  box.replaceChildren(el("p", { class: "meta", text: "Loading sheet…" }));
+  try {
+    const d = await api(`/users/${encodeURIComponent(user)}/sheets/${encodeURIComponent(slug)}`);
+    const label = { solved: "✓ solved", attempted: "◐ tried", todo: "○ to do" };
+    const parts = [el("h3", { text: `${d.sheet.name} — ${d.progress.solved}/${d.progress.total} solved`,
+                              style: "margin:18px 0 2px;font-size:15px" }),
+      el("p", { class: "meta", text: `Source: ${d.sheet.source}` })];
+    if (d.next_up) parts.push(el("p", { class: "reason" }, "Next up: ",
+      el("a", { href: d.next_up.url, target: "_blank", rel: "noopener", text: d.next_up.title })));
+    for (const sec of d.sections) {
+      parts.push(el("div", { class: "sheet-sec" }, el("h3", { text: sec.name }),
+        el("ul", { class: "sheet-list" }, ...sec.problems.map((p) => el("li", {},
+          el("span", { class: `st ${p.status}`, text: label[p.status] }),
+          el("a", { href: p.url, target: "_blank", rel: "noopener", text: p.title }),
+          el("span", { class: "meta", text: ` · ${p.difficulty}${p.premium ? " · Premium" : ""}${p.frequency ? ` · asked ${p.frequency}×` : ""}` }))))));
+    }
+    box.replaceChildren(...parts);
+    box.scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (e) { box.replaceChildren(el("p", { class: "notice err", text: e.message })); }
+}
+
+// Start with ?u=<username> from the address bar, else the last username used here.
+{
+  let start = new URLSearchParams(location.search).get("u");
+  if (!start) { try { start = localStorage.getItem("lc-user"); } catch {} }
+  if (start) { $("username").value = start; load(start); }
+}
+$("username").focus();
+</script>
+</body>
+</html>

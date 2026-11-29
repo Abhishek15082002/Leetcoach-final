@@ -17,7 +17,7 @@ if errorlevel 1 (
 echo.
 echo [2/2] Starting the API...
 echo.
-echo     Open this in your browser:  http://127.0.0.1:8000/docs
+echo     Open this in your browser:  http://127.0.0.1:8000
 echo     To stop: close this window, or press Ctrl+C
 echo.
 cd backend

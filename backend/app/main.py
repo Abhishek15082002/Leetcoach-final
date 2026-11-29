@@ -1,5 +1,7 @@
+from pathlib import Path
+
 from fastapi import FastAPI
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import FileResponse, Response
 
 from app.api.routes import health, recommendations, sheets, sync, users
 from app.core.config import get_settings
@@ -9,10 +11,13 @@ settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
 
 
+HOME_PAGE = Path(__file__).parent / "static" / "index.html"
+
+
 @app.get("/", include_in_schema=False)
-def home() -> RedirectResponse:
-    """Opening http://127.0.0.1:8000 goes straight to the interactive docs page."""
-    return RedirectResponse(url="/docs")
+def home() -> FileResponse:
+    """The LeetCoach page people use. Developers' API explorer stays at /docs."""
+    return FileResponse(HOME_PAGE)
 
 
 @app.get("/favicon.ico", include_in_schema=False)
