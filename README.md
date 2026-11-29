@@ -1,5 +1,7 @@
 # LeetCoach v2
 
+[![CI](https://github.com/Abhishek15082002/Leetcoach-final/actions/workflows/ci.yml/badge.svg)](https://github.com/Abhishek15082002/Leetcoach-final/actions/workflows/ci.yml)
+
 AI-powered competitive programming coach: analyzes a LeetCode user's history, finds weak topics, and recommends what to solve next.
 
 A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a production-style stack.
@@ -44,7 +46,7 @@ A rebuild of [LeetCoach v1](https://github.com/Abhishek15082002/leetcoach) on a 
 - [x] **Step 7** — Connect LeetCode: cookies verified, stored encrypted (Fernet), full-history sync · app login accounts later, when deployed for many users
 - [x] **Step 8** — Prep plan with deadline · spaced-repetition revision · contest tracker · **readiness score**
 - [ ] **Step 9** — AI: pattern tags for the catalog · **Mystery Mode** · hints + "why this problem?" · **mistake journal** (Claude API)
-- [ ] **Step 10** — Recommender v2 (LightGBM trained on real outcomes) · CI · deployment
+- [ ] **Step 10** — CI ✅ · Recommender v2 (LightGBM trained on real outcomes) · deployment
 
 ## Run the backend locally
 
