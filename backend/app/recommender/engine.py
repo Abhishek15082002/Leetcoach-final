@@ -52,7 +52,7 @@ CHALLENGE_STRETCH = 18.0
 FIT_WIDTH = 12.0
 RUST_DAYS = 30  # fully "rusty" after a month without solving in a topic
 
-W_FIT, W_NEED, W_BRIDGE = 0.45, 0.40, 0.15
+W_FIT, W_NEED, W_BRIDGE, W_CLASSIC = 0.40, 0.35, 0.10, 0.15
 MAX_PER_TOPIC = 2
 FOCUS_TOPICS = 6
 
@@ -65,6 +65,7 @@ class CatalogEntry:
     difficulty: str
     ac_rate: float
     tags: tuple[tuple[str, str], ...]  # (slug, name)
+    classic: bool = False  # on a famous sheet (Blind 75, Grind 75, NeetCode 150)
 
 
 @dataclass
@@ -174,8 +175,13 @@ def score_problem(
     strong = [s for s in others if s in view.mastery and view.mastery[s].true_mastery >= 50]
     bridge = len(strong) / len(others) if others else 0.5
 
-    parts = {"fit": round(fit, 3), "need": round(focus.need, 3), "bridge": round(bridge, 3)}
-    return W_FIT * fit + W_NEED * focus.need + W_BRIDGE * bridge, parts
+    classic = 1.0 if p.classic else 0.0
+    parts = {
+        "fit": round(fit, 3), "need": round(focus.need, 3), "bridge": round(bridge, 3),
+        "classic": classic,
+    }
+    score = W_FIT * fit + W_NEED * focus.need + W_BRIDGE * bridge + W_CLASSIC * classic
+    return score, parts
 
 
 def eligible(p: CatalogEntry, view: UserView) -> bool:
@@ -183,6 +189,13 @@ def eligible(p: CatalogEntry, view: UserView) -> bool:
 
 
 def _reason(kind: str, focus: TopicNeed, p: CatalogEntry, target: float) -> str:
+    text = _base_reason(kind, focus, p, target)
+    if p.classic and kind != "unfinished":
+        text += " A classic from the famous interview sheets."
+    return text
+
+
+def _base_reason(kind: str, focus: TopicNeed, p: CatalogEntry, target: float) -> str:
     level = f"{p.ac_rate:.0f}% acceptance, close to your stretch level ({target:.0f}%)"
     if kind == "new-topic":
         return f"Start {focus.name}: an important topic you haven't solved yet. {level}."

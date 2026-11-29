@@ -12,6 +12,7 @@ from app.analytics.loader import UserData
 from app.analytics.mastery import ACCEPTED, all_problem_stats, topic_mastery
 from app.models import Problem, Tag, problem_tags
 from app.recommender.engine import CatalogEntry, UserView
+from app.services.sheets import famous_problem_ids
 
 RECENT_SOLVES = 50  # comfort level = median of the last 50 solves
 CATALOG_TTL = 600  # seconds: the catalog changes weekly, no need to reload every request
@@ -34,8 +35,12 @@ def load_catalog(db: Session, *, use_cache: bool = True) -> list[CatalogEntry]:
     ):
         tags.setdefault(pid, []).append((slug, name))
 
+    classics = famous_problem_ids(db)
     catalog = [
-        CatalogEntry(p.id, p.slug, p.title, p.difficulty, p.ac_rate, tuple(tags.get(p.id, ())))
+        CatalogEntry(
+            p.id, p.slug, p.title, p.difficulty, p.ac_rate, tuple(tags.get(p.id, ())),
+            classic=p.id in classics,
+        )
         for p in db.scalars(
             select(Problem).where(
                 Problem.is_paid_only.is_(False),

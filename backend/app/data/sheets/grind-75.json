@@ -1,0 +1,18 @@
+{
+  "slug": "grind-75",
+  "name": "Grind 75",
+  "kind": "famous",
+  "description": "Blind 75's successor, ordered week by week from easiest to hardest, by Yangshun Tay.",
+  "source": "Yangshun Tay (Tech Interview Handbook)",
+  "source_url": "https://www.techinterviewhandbook.org/grind75",
+  "sections": [
+    {"name": "Week 1", "problems": ["two-sum", "valid-parentheses", "merge-two-sorted-lists", "best-time-to-buy-and-sell-stock", "valid-palindrome", "invert-binary-tree", "valid-anagram", "binary-search", "flood-fill", "lowest-common-ancestor-of-a-binary-search-tree", "balanced-binary-tree", "linked-list-cycle", "implement-queue-using-stacks"]},
+    {"name": "Week 2", "problems": ["first-bad-version", "ransom-note", "climbing-stairs", "longest-palindrome", "reverse-linked-list", "majority-element", "add-binary", "diameter-of-binary-tree", "middle-of-the-linked-list", "maximum-depth-of-binary-tree", "contains-duplicate", "maximum-subarray"]},
+    {"name": "Week 3", "problems": ["insert-interval", "01-matrix", "k-closest-points-to-origin", "longest-substring-without-repeating-characters", "3sum", "binary-tree-level-order-traversal", "clone-graph", "evaluate-reverse-polish-notation"]},
+    {"name": "Week 4", "problems": ["course-schedule", "implement-trie-prefix-tree", "coin-change", "product-of-array-except-self", "min-stack", "validate-binary-search-tree", "number-of-islands", "rotting-oranges"]},
+    {"name": "Week 5", "problems": ["search-in-rotated-sorted-array", "combination-sum", "permutations", "merge-intervals", "lowest-common-ancestor-of-a-binary-tree", "time-based-key-value-store", "accounts-merge", "sort-colors"]},
+    {"name": "Week 6", "problems": ["word-break", "partition-equal-subset-sum", "string-to-integer-atoi", "spiral-matrix", "subsets", "binary-tree-right-side-view", "longest-palindromic-substring", "unique-paths", "construct-binary-tree-from-preorder-and-inorder-traversal"]},
+    {"name": "Week 7", "problems": ["container-with-most-water", "letter-combinations-of-a-phone-number", "word-search", "find-all-anagrams-in-a-string", "minimum-height-trees", "task-scheduler", "lru-cache"]},
+    {"name": "Week 8", "problems": ["kth-smallest-element-in-a-bst", "minimum-window-substring", "serialize-and-deserialize-binary-tree", "trapping-rain-water", "find-median-from-data-stream", "word-ladder", "basic-calculator", "maximum-profit-in-job-scheduling", "merge-k-sorted-lists", "largest-rectangle-in-histogram"]}
+  ]
+}

@@ -120,7 +120,42 @@ class Recommendation(Base):
     solved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Sheet(Base):
+    """A curated problem list: a famous sheet (Blind 75...) or a company's list."""
+
+    __tablename__ = "sheets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    slug: Mapped[str] = mapped_column(String(100), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+    kind: Mapped[str] = mapped_column(String(20))  # "famous" | "company"
+    description: Mapped[str | None] = mapped_column(String(500))
+    source: Mapped[str] = mapped_column(String(200))  # always credit where a list came from
+    source_url: Mapped[str | None] = mapped_column(String(500))
+
+    entries: Mapped[list["SheetProblem"]] = relationship(
+        back_populates="sheet", cascade="all, delete-orphan", order_by="SheetProblem.position"
+    )
+
+
+class SheetProblem(Base):
+    __tablename__ = "sheet_problems"
+
+    sheet_id: Mapped[int] = mapped_column(
+        ForeignKey("sheets.id", ondelete="CASCADE"), primary_key=True
+    )
+    problem_id: Mapped[int] = mapped_column(
+        ForeignKey("problems.id", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int]  # order the sheet's author intended
+    section: Mapped[str | None] = mapped_column(String(100))  # "Two Pointers", "Week 3"...
+    frequency: Mapped[int | None]  # company sheets: how often it was asked
+
+    sheet: Mapped[Sheet] = relationship(back_populates="entries")
+    problem: Mapped[Problem] = relationship()
+
+
 __all__ = [
     "Base", "Platform", "Tag", "Problem", "Profile", "Submission", "Recommendation",
-    "problem_tags",
+    "Sheet", "SheetProblem", "problem_tags",
 ]  # fmt: skip

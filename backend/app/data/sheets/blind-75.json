@@ -1,0 +1,20 @@
+{
+  "slug": "blind-75",
+  "name": "Blind 75",
+  "kind": "famous",
+  "description": "The original must-do list of 75 interview problems, shared by Yangshun Tay on Blind in 2018.",
+  "source": "Yangshun Tay (Blind, 2018)",
+  "source_url": "https://www.teamblind.com/post/New-Year-Gift---Curated-List-of-Top-75-LeetCode-Questions-to-Save-Your-Time-OaM1orEU",
+  "sections": [
+    {"name": "Array", "problems": ["two-sum", "best-time-to-buy-and-sell-stock", "contains-duplicate", "product-of-array-except-self", "maximum-subarray", "maximum-product-subarray", "find-minimum-in-rotated-sorted-array", "search-in-rotated-sorted-array", "3sum", "container-with-most-water"]},
+    {"name": "Binary", "problems": ["sum-of-two-integers", "number-of-1-bits", "counting-bits", "missing-number", "reverse-bits"]},
+    {"name": "Dynamic Programming", "problems": ["climbing-stairs", "coin-change", "longest-increasing-subsequence", "longest-common-subsequence", "word-break", "combination-sum-iv", "house-robber", "house-robber-ii", "decode-ways", "unique-paths", "jump-game"]},
+    {"name": "Graph", "problems": ["clone-graph", "course-schedule", "pacific-atlantic-water-flow", "number-of-islands", "longest-consecutive-sequence", "alien-dictionary", "graph-valid-tree", "number-of-connected-components-in-an-undirected-graph"]},
+    {"name": "Interval", "problems": ["insert-interval", "merge-intervals", "non-overlapping-intervals", "meeting-rooms", "meeting-rooms-ii"]},
+    {"name": "Linked List", "problems": ["reverse-linked-list", "linked-list-cycle", "merge-two-sorted-lists", "merge-k-sorted-lists", "remove-nth-node-from-end-of-list", "reorder-list"]},
+    {"name": "Matrix", "problems": ["set-matrix-zeroes", "spiral-matrix", "rotate-image", "word-search"]},
+    {"name": "String", "problems": ["longest-substring-without-repeating-characters", "longest-repeating-character-replacement", "minimum-window-substring", "valid-anagram", "group-anagrams", "valid-parentheses", "valid-palindrome", "longest-palindromic-substring", "palindromic-substrings", "encode-and-decode-strings"]},
+    {"name": "Tree", "problems": ["maximum-depth-of-binary-tree", "same-tree", "invert-binary-tree", "binary-tree-maximum-path-sum", "binary-tree-level-order-traversal", "serialize-and-deserialize-binary-tree", "subtree-of-another-tree", "construct-binary-tree-from-preorder-and-inorder-traversal", "validate-binary-search-tree", "kth-smallest-element-in-a-bst", "lowest-common-ancestor-of-a-binary-search-tree", "implement-trie-prefix-tree", "design-add-and-search-words-data-structure", "word-search-ii"]},
+    {"name": "Heap", "problems": ["top-k-frequent-elements", "find-median-from-data-stream"]}
+  ]
+}
