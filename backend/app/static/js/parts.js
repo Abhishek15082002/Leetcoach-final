@@ -38,7 +38,7 @@ export function connectPanel(me, title = "Connect your account to start") {
   return [
     el("h1", {}, title),
     el("p", { class: "why" }, `You have solved ${me.solved.toLocaleString()} problems, but LeetCode keeps the list private. Until you connect, LeetCoach can’t tell which ones are done.`),
-    el("a", { class: "btn light", href: "#/account" }, "Connect my account"),
+    el("a", { class: "btn", href: "#/account" }, "Connect my account"),
   ];
 }
 

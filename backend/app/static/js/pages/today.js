@@ -17,7 +17,7 @@ function firstProblem(p) {
   if (!p) return [el("h1", {}, "Nothing new today"), el("p", { class: "why" }, "Solve a few problems on LeetCode, then press Sync now.")];
   return [
     el("p", {}, "Start with"), el("h1", {}, p.title), el("p", { class: "why" }, p.reason), el("p", { class: "tags" }, level(p.difficulty)),
-    el("a", { class: "btn light", href: p.url, target: "_blank", rel: "noopener" }, "Solve on LeetCode"),
+    el("a", { class: "btn", href: p.url, target: "_blank", rel: "noopener" }, "Solve on LeetCode"),
   ];
 }
 
