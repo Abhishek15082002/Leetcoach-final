@@ -98,3 +98,24 @@ def test_cookies_are_sent_only_when_given() -> None:
     assert client.get_signed_in_username(Credentials("sess", "tok")) == "r"
     client.username_exists("r")  # public call afterwards must NOT carry the cookie
     assert seen == ["tok", None]
+
+
+def test_public_totals_are_read_and_sorted() -> None:
+    def tag(slug: str, n: int) -> dict:
+        return {"tagName": slug.title(), "tagSlug": slug, "problemsSolved": n}
+
+    user = {
+        "submitStatsGlobal": {"acSubmissionNum": [
+            {"difficulty": "All", "count": 5}, {"difficulty": "Easy", "count": 3},
+            {"difficulty": "Medium", "count": 2}, {"difficulty": "Hard", "count": 0}]},
+        "tagProblemCounts": {"fundamental": [tag("array", 2)], "intermediate": [tag("tree", 4)],
+                             "advanced": [tag("trie", 0)]},
+    }
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json={"data": {"matchedUser": user}})
+
+    totals = make_client(handler).get_public_totals("x")
+    assert totals.solved == 5
+    assert totals.by_difficulty == {"Easy": 3, "Medium": 2, "Hard": 0}
+    assert [t.slug for t in totals.topics] == ["tree", "array"]  # zero-solved topics dropped

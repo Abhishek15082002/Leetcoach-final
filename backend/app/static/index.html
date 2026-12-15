@@ -2,821 +2,113 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LeetCoach</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23257de0'/%3E%3Cpath d='M10 9v14h12' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
-<style>
-  /* Design references: GitHub profile (quiet stats + contribution graph), Linear/Vercel
-     (tabs, whitespace, one primary action), NeetCode (compact expandable lists).
-     Rule of thumb: show 3-5 things per list, everything else behind "Show more". */
-  :root {
-    color-scheme: light;
-    --page: #f7f8fa; --surface: #ffffff; --surface-2: #f2f4f7; --border: #e4e7ec;
-    --ink: #101828; --ink-2: #5d6675; --ink-3: #8a93a3;
-    --accent: #257de0; --accent-ink: #ffffff; --accent-soft: #e8f1fd;
-    --track: #cce3fd; --fill: #257de0; --zero: #ebedf0;
-    --h1: #84b9f3; --h2: #338ced; --h3: #1b64be; --h4: #0e3d7e;
-    --easy: #067d4f; --medium: #a86400; --hard: #c4282b; --good: #067d4f;
-    --warn-bg: #fff8e6; --warn-ink: #6b4e00; --err-bg: #fdecec; --err-ink: #a11d1e;
-    --radius: 12px;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --page: #0b0c0e; --surface: #16181c; --surface-2: #1d2026; --border: #2a2e35;
-      --ink: #eef0f3; --ink-2: #a3abb8; --ink-3: #737b88;
-      --accent: #338ced; --accent-ink: #ffffff; --accent-soft: #14273f;
-      --track: #0e3d7e; --fill: #338ced; --zero: #23272e;
-      --h1: #1757ac; --h2: #2370cd; --h3: #519ced; --h4: #9dc8f7;
-      --easy: #4ccf8e; --medium: #f0b429; --hard: #ff7b7b; --good: #53c556;
-      --warn-bg: #2a2209; --warn-ink: #f5d27a; --err-bg: #3a1414; --err-ink: #ff9b9b;
-    }
-  }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--page); color: var(--ink);
-         font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  a { color: inherit; }
-  button, input { font: inherit; }
-  .wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
-  .muted { color: var(--ink-2); } .small { font-size: 13px; } .tiny { font-size: 12px; color: var(--ink-3); }
-  .num { font-variant-numeric: tabular-nums; }
-  [hidden] { display: none !important; }
-
-  /* ---------- Top bar ---------- */
-  .topbar { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--page) 88%, transparent);
-            backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
-  .topbar .wrap { display: flex; align-items: center; gap: 12px; height: 56px; }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; text-decoration: none; }
-  .brand i { width: 22px; height: 22px; border-radius: 6px; background: var(--accent); display: inline-block; position: relative; }
-  .brand i::after { content: ""; position: absolute; left: 7px; top: 5px; width: 8px; height: 10px;
-                    border-left: 3px solid #fff; border-bottom: 3px solid #fff; border-radius: 0 0 0 2px; }
-  .spacer { flex: 1; }
-  .userform { display: flex; gap: 8px; }
-  .userform input { width: 170px; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--border);
-                    background: var(--surface); color: var(--ink); min-width: 0; }
-  .btn { padding: 8px 14px; border-radius: 8px; border: 1px solid transparent; background: var(--accent);
-         color: var(--accent-ink); font-weight: 600; cursor: pointer; white-space: nowrap; }
-  .btn.ghost { background: var(--surface); color: var(--ink); border-color: var(--border); font-weight: 500; }
-  .btn.ghost:hover { border-color: var(--ink-3); }
-  .btn.sm { padding: 6px 10px; font-size: 13px; }
-  .btn:disabled { opacity: .55; cursor: progress; }
-  .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-weight: 500; }
-  input:focus-visible, button:focus-visible, a:focus-visible, [tabindex]:focus-visible {
-    outline: 2px solid var(--accent); outline-offset: 2px; }
-
-  /* ---------- Landing ---------- */
-  .landing { text-align: center; padding: 96px 0 64px; }
-  .landing h1 { font-size: 40px; line-height: 1.15; margin: 0 0 12px; letter-spacing: -0.02em; }
-  .landing p { margin: 0 auto 28px; max-width: 520px; color: var(--ink-2); font-size: 17px; }
-  .landing form { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .landing input { width: min(320px, 100%); padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border);
-                   background: var(--surface); color: var(--ink); font-size: 16px; }
-  .landing .btn { padding: 12px 20px; font-size: 16px; }
-  .features { display: flex; gap: 24px; justify-content: center; flex-wrap: wrap; margin-top: 40px; color: var(--ink-2); font-size: 14px; }
-
-  /* ---------- Profile header ---------- */
-  .profile { display: flex; align-items: flex-end; gap: 28px; flex-wrap: wrap; padding: 28px 0 8px; }
-  .profile .name { font-size: 22px; font-weight: 700; margin: 0; }
-  .profile .sub { margin: 2px 0 0; }
-  .bigstat { display: flex; align-items: baseline; gap: 8px; }
-  .bigstat b { font-size: 40px; line-height: 1; font-weight: 700; letter-spacing: -0.02em; }
-  .stats { display: flex; gap: 22px; flex-wrap: wrap; margin-left: auto; }
-  .stat .v { font-size: 18px; font-weight: 600; }
-  .stat .k { font-size: 12px; color: var(--ink-3); }
-  .d-easy { color: var(--easy); } .d-medium { color: var(--medium); } .d-hard { color: var(--hard); }
-
-  .banner { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 10px 14px; border-radius: 10px;
-            background: var(--warn-bg); color: var(--warn-ink); font-size: 14px; margin: 14px 0 0; }
-  .banner.ok { background: transparent; color: var(--ink-2); padding: 6px 0; }
-  .banner.ok b { color: var(--good); }
-  .connect-form { margin-top: 10px; padding: 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
-  .connect-form ol { margin: 0 0 10px; padding-left: 20px; font-size: 14px; color: var(--ink-2); }
-  .connect-form .fields { display: flex; gap: 8px; flex-wrap: wrap; }
-  .connect-form input { flex: 1 1 200px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
-                        background: var(--surface); color: var(--ink); min-width: 0; }
-
-  /* ---------- Tabs ---------- */
-  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 22px 0 20px; overflow-x: auto; scrollbar-width: none; }
-  .tabs::-webkit-scrollbar { display: none; }
-  .tab { background: none; border: 0; padding: 10px 14px; color: var(--ink-2); font-weight: 500; cursor: pointer;
-         border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
-  .tab:hover { color: var(--ink); }
-  .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
-
-  /* ---------- Cards & layout ---------- */
-  .grid2 { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
-  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 20px; min-width: 0; }
-  .card-h { display: flex; align-items: baseline; gap: 10px; margin-bottom: 4px; }
-  .card-h h2 { margin: 0; font-size: 16px; }
-  .card-h .aside { margin-left: auto; }
-  .card > .muted.small { margin: 0 0 12px; }
-
-  /* Problem rows (compact) */
-  .plist { list-style: none; margin: 0; padding: 0; }
-  .prow { display: flex; gap: 12px; align-items: flex-start; padding: 11px 0; border-top: 1px solid var(--border); }
-  .prow:first-child { border-top: 0; padding-top: 4px; }
-  .prow .main { flex: 1; min-width: 0; }
-  .prow a.title { font-weight: 600; text-decoration: none; }
-  .prow a.title:hover { color: var(--accent); text-decoration: underline; }
-  .prow .why { font-size: 13px; color: var(--ink-2); margin-top: 1px; }
-  .prow .right { display: flex; gap: 6px; flex-shrink: 0; align-items: center; }
-  .diff { font-size: 12px; font-weight: 600; }
-  .label { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); white-space: nowrap; }
-  .label.accent { background: var(--accent-soft); color: var(--accent); }
-  .more { margin-top: 8px; }
-
-  /* Meter rows */
-  .meters { display: grid; gap: 10px; }
-  .meter { display: grid; grid-template-columns: minmax(110px, 190px) 1fr auto; gap: 14px; align-items: center; }
-  .meter .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .meter .fig { font-size: 13px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; min-width: 92px; }
-  .bar { height: 6px; border-radius: 999px; background: var(--track); overflow: hidden; }
-  .bar > span { display: block; height: 100%; border-radius: 999px; background: var(--fill); }
-  .meter.click { cursor: pointer; padding: 2px 0; }
-  .meter.click:hover .nm { color: var(--accent); }
-  .meter.active .nm { color: var(--accent); font-weight: 600; }
-  @media (max-width: 520px) {
-    .meter { grid-template-columns: 1fr auto; gap: 4px 10px; }
-    .meter .bar { grid-column: 1 / -1; grid-row: 2; }
-  }
-
-  /* Heatmap */
-  .heat-wrap { overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
-  .heat-wrap { --cell: 13px; }
-  @media (max-width: 900px) { .heat-wrap { --cell: 11px; } }
-  .months, .heat { display: grid; grid-auto-flow: column; grid-auto-columns: var(--cell); gap: 3px; width: max-content; }
-  .months { height: 16px; font-size: 11px; color: var(--ink-3); }
-  .months span { white-space: nowrap; }
-  .heat { grid-template-rows: repeat(7, var(--cell)); }
-  .heat .c { border-radius: 2px; background: var(--zero); }
-  .heat .c[data-l="1"] { background: var(--h1); } .heat .c[data-l="2"] { background: var(--h2); }
-  .heat .c[data-l="3"] { background: var(--h3); } .heat .c[data-l="4"] { background: var(--h4); }
-  .legend { display: flex; gap: 3px; align-items: center; font-size: 12px; color: var(--ink-3); }
-  .legend i { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
-  .heat-foot { display: flex; gap: 12px; align-items: center; margin-top: 10px; flex-wrap: wrap; }
-
-  /* Forms */
-  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; margin-bottom: 16px; }
-  .controls label { display: grid; gap: 4px; font-size: 12px; color: var(--ink-2); }
-  .controls input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); min-width: 0; }
-  .controls input[type=number] { width: 80px; }
-  .controls .company { width: 220px; }
-  .search { display: block; width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
-            background: var(--surface); color: var(--ink); margin: 0 0 14px; }
-
-  .readiness-top { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; margin-bottom: 16px; }
-  .score { font-size: 44px; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
-  .verdict.ready { color: var(--good); } .verdict.weak { color: var(--hard); }
-  .day { padding: 12px 0; border-top: 1px solid var(--border); }
-  .day h4 { margin: 0 0 4px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
-  .subh { font-size: 13px; font-weight: 600; margin: 18px 0 8px; color: var(--ink-2); }
-
-  /* Sheets */
-  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; margin-bottom: 14px; }
-  .seg button { background: var(--surface); border: 0; padding: 6px 12px; color: var(--ink-2); cursor: pointer; }
-  .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .sheet-detail { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--border); }
-  .sec-title { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: .04em; margin: 14px 0 4px; }
-  .sheet-items { list-style: none; margin: 0; padding: 0; columns: 2 300px; column-gap: 28px; }
-  .sheet-items li { break-inside: avoid; display: flex; gap: 8px; align-items: baseline; padding: 4px 0; font-size: 14px; }
-  .sheet-items a { text-decoration: none; } .sheet-items a:hover { color: var(--accent); text-decoration: underline; }
-  .st { width: 16px; text-align: center; flex-shrink: 0; }
-  .st.solved { color: var(--good); } .st.attempted { color: var(--medium); } .st.todo { color: var(--ink-3); }
-
-  /* Chart */
-  .chart { width: 100%; height: auto; display: block; margin-top: 12px; touch-action: none; }
-  .chart text { font-size: 12px; fill: var(--ink-3); font-family: inherit; }
-  .chart .grid { stroke: var(--zero); stroke-width: 1; }
-  .chart .ref { stroke: var(--ink-3); stroke-width: 1; opacity: .6; }
-  .chart .line { fill: none; stroke: var(--fill); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-  .chart .dot { fill: var(--fill); stroke: var(--surface); stroke-width: 2; }
-  .chart .cross { stroke: var(--ink-3); stroke-width: 1; }
-
-  .notice { padding: 10px 14px; border-radius: 10px; font-size: 14px; margin: 16px 0 0; background: var(--surface-2); }
-  .notice.err { background: var(--err-bg); color: var(--err-ink); }
-  .empty { color: var(--ink-3); font-size: 14px; padding: 8px 0; margin: 0; }
-  details > summary { cursor: pointer; color: var(--ink-2); font-size: 13px; margin-top: 10px; }
-  table { border-collapse: collapse; margin-top: 8px; font-size: 13px; }
-  th, td { padding: 4px 14px 4px 0; text-align: left; font-variant-numeric: tabular-nums; }
-  th { color: var(--ink-3); font-weight: 600; }
-  #tip { position: fixed; pointer-events: none; background: var(--ink); color: var(--surface); padding: 6px 10px;
-         border-radius: 6px; font-size: 12px; z-index: 10; max-width: 320px; }
-  .skeleton { border-radius: 8px; background: linear-gradient(90deg, var(--surface-2), var(--zero), var(--surface-2));
-              background-size: 200% 100%; animation: sk 1.2s infinite; }
-  @keyframes sk { to { background-position: -200% 0; } }
-  @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
-  footer { color: var(--ink-3); font-size: 12px; padding: 28px 0 40px; border-top: 1px solid var(--border); margin-top: 12px; }
-  footer a { color: var(--ink-2); }
-  @media (max-width: 640px) {
-    .wrap { padding: 0 14px; }
-    .userform input { width: 110px; }
-    .landing { padding-top: 56px; } .landing h1 { font-size: 30px; }
-    .profile { gap: 16px; }
-    .stats { margin-left: 0; gap: 16px; }
-    .prow .right { flex-direction: column; align-items: flex-end; gap: 4px; }
-    .controls .company { width: 100%; }
-    .card { padding: 16px; }
-  }
-</style>
+<meta name="description" content="A LeetCode coach: what to solve today, what to revise, and how ready you are for each company.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23c93a1f'/%3E%3Cg fill='none' stroke='white' stroke-width='3'%3E%3Cpath d='M6 26a20 20 0 0 1 20-20M14 26a12 12 0 0 1 12-12'/%3E%3C/g%3E%3Ccircle cx='24' cy='24' r='3.4' fill='white'/%3E%3C/svg%3E">
+<link rel="preload" href="/static/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/css/style.css">
 </head>
 <body>
-<header class="topbar">
-  <div class="wrap">
-    <a class="brand" href="/" aria-label="LeetCoach home"><i></i>LeetCoach</a>
-    <span class="spacer"></span>
-    <form class="userform" id="topForm" hidden>
-      <input id="topUser" aria-label="LeetCode username" autocomplete="off" required>
-      <button class="btn ghost sm">Go</button>
-    </form>
-    <button class="btn ghost sm" id="syncBtn" hidden>Sync</button>
-  </div>
-</header>
+<a class="skip" href="#main">Skip to content</a>
 
-<main class="wrap">
-  <!-- Landing (no user yet) -->
-  <section class="landing" id="landing">
-    <h1>Know exactly what to solve next.</h1>
-    <p>LeetCoach reads your LeetCode history, finds your weak topics, and builds your daily plan, revision and company prep.</p>
-    <form id="landForm">
-      <input id="landUser" placeholder="Your LeetCode username" aria-label="LeetCode username" autocomplete="off" required>
-      <button class="btn">Show my dashboard</button>
-    </form>
-    <div class="features"><span>🎯 Daily plan</span><span>🔁 Smart revision</span><span>🏢 187 company lists</span><span>📈 True mastery</span></div>
+<!-- ============ Public site (nobody chosen yet) ============ -->
+<div id="site" hidden>
+  <section class="hero">
+    <header class="site-top">
+      <a class="brand" href="/"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>LeetCoach</a>
+      <nav aria-label="Page sections">
+        <a href="#how">How it works</a><a href="#companies">Companies</a><a href="#questions">Questions</a>
+      </nav>
+    </header>
+    <svg class="track" id="track" viewBox="0 0 900 760" preserveAspectRatio="xMaxYMax meet" aria-hidden="true"></svg>
+    <div class="hero-copy">
+      <h1>Know what to solve next.</h1>
+      <p>LeetCoach reads your LeetCode history and trains you like a coach would: today’s problems, timely revision, and a plan for your interview.</p>
+      <form class="start" id="startForm">
+        <label for="startUser">Your LeetCode username</label>
+        <div><input id="startUser" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="120" required>
+        <button class="btn">Start training</button></div>
+      </form>
+      <p class="fine">Free. No password needed, only your public username.</p>
+    </div>
   </section>
 
-  <div id="status"></div>
-
-  <!-- Dashboard -->
-  <div id="dash" hidden>
-    <section class="profile" id="profile" hidden>
-      <div>
-        <p class="name" id="pName"></p>
-        <p class="sub tiny" id="pSynced"></p>
-      </div>
-      <div class="bigstat"><b id="pSolved" class="num"></b><span class="muted">solved</span></div>
-      <div class="stats" id="pStats"></div>
-    </section>
-    <div id="connect"></div>
-
-    <nav class="tabs" role="tablist" aria-label="Sections">
-      <button class="tab" role="tab" id="t-today" aria-controls="p-today" data-tab="today">Today</button>
-      <button class="tab" role="tab" id="t-progress" aria-controls="p-progress" data-tab="progress">Progress</button>
-      <button class="tab" role="tab" id="t-prep" aria-controls="p-prep" data-tab="prep">Interview prep</button>
-    </nav>
-
-    <!-- TODAY -->
-    <section role="tabpanel" id="p-today" aria-labelledby="t-today">
-      <div class="grid2">
-        <div class="card">
-          <div class="card-h"><h2>Today's plan</h2></div>
-          <p class="muted small">Picked for your weak topics, a little harder than usual.</p>
-          <ul class="plist" id="plan"></ul>
+  <main>
+    <section class="band" id="how">
+      <div class="inner split">
+        <div>
+          <h2>Five problems a day, each with a reason</h2>
+          <p class="lead">No more scrolling through 4,000 problems. You get a short list that targets your weak topics at a level you can finish.</p>
+          <p class="lead">Solved something three days ago? It comes back for revision before you forget it.</p>
         </div>
-        <div class="card">
-          <div class="card-h"><h2>Revise</h2><span class="aside tiny" id="revCount"></span></div>
-          <p class="muted small">Re-solve before you forget. Hardest-for-you first.</p>
-          <ul class="plist" id="revision"></ul>
-          <button class="link small more" id="revMore" hidden>Show more</button>
-        </div>
+        <figure class="sample">
+          <figcaption>Example plan</figcaption>
+          <ol class="rows" id="sampleRows"></ol>
+        </figure>
       </div>
     </section>
 
-    <!-- PROGRESS -->
-    <section role="tabpanel" id="p-progress" aria-labelledby="t-progress" hidden>
-      <div class="card">
-        <div class="card-h"><h2>Activity</h2><span class="aside tiny" id="streaks"></span></div>
-        <div class="heat-wrap" id="heatWrap"><div class="months" id="months"></div><div class="heat" id="heat" role="img"></div></div>
-        <div class="heat-foot">
-          <span class="legend">Less <i style="background:var(--zero)"></i><i style="background:var(--h1)"></i><i style="background:var(--h2)"></i><i style="background:var(--h3)"></i><i style="background:var(--h4)"></i> More</span>
-          <details style="margin:0"><summary style="margin:0">Table view</summary><table id="heatTable"></table></details>
-        </div>
-      </div>
-      <div class="grid2">
-        <div class="card">
-          <div class="card-h"><h2>Topic mastery</h2></div>
-          <p class="muted small">Scored on how you solve: first tries, retries and time. Click a topic to practise it.</p>
-          <div class="meters" id="topics"></div>
-          <button class="link small more" id="topicsMore" hidden>Show all topics</button>
-        </div>
-        <div class="card">
-          <div class="card-h"><h2 id="practiseTitle">Practise a topic</h2></div>
-          <div id="practise"><p class="empty">Click a topic to get problems at your level.</p></div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-h"><h2>Contests</h2></div>
-        <div id="contests"><div class="skeleton" style="height:120px"></div></div>
+    <section class="band dark" id="companies">
+      <div class="inner">
+        <h2>Training for one company?</h2>
+        <p class="lead">Choose from 187 companies. See how much of their most-asked list you have covered, then get a day-by-day plan up to your interview date.</p>
+        <ul class="names" id="sampleNames"></ul>
       </div>
     </section>
 
-    <!-- INTERVIEW PREP -->
-    <section role="tabpanel" id="p-prep" aria-labelledby="t-prep" hidden>
-      <div class="card">
-        <div class="card-h"><h2>Company prep</h2></div>
-        <p class="muted small">Pick a company to see how ready you are, then get a day-by-day plan to your interview.</p>
-        <form class="controls" id="prepForm">
-          <label>Company <input class="company" id="company" list="companies" placeholder="e.g. Amazon" required></label>
-          <button class="btn">Check readiness</button>
-        </form>
-        <div id="readiness"></div>
-        <div id="planBox" hidden>
-          <div class="subh">Day-by-day plan</div>
-          <form class="controls" id="planForm">
-            <label>Days until interview <input type="number" id="plDays" min="1" max="90" value="30"></label>
-            <label>Problems per day <input type="number" id="plPer" min="1" max="10" value="3"></label>
-            <button class="btn ghost">Build plan</button>
-          </form>
-          <div id="prepPlan"></div>
+    <section class="band" id="questions">
+      <div class="inner">
+        <h2>Questions</h2>
+        <div class="faq">
+          <div><h3>What does it read?</h3><p>With just a username it sees your last 20 or so solved problems, which LeetCode shows publicly.</p></div>
+          <div><h3>Can it see everything I solved?</h3><p>Yes, if you connect your account later. Then it also learns from your wrong attempts, so topic scores become accurate.</p></div>
+          <div><h3>Where do the lists come from?</h3><p>Blind 75, Grind 75 and NeetCode 150, plus company lists reported by the community up to May 2022.</p></div>
         </div>
-      </div>
-      <div class="card">
-        <div class="card-h"><h2>Sheets</h2></div>
-        <div class="seg" role="group" aria-label="Sheet type">
-          <button aria-pressed="true" data-kind="famous">Famous</button>
-          <button aria-pressed="false" data-kind="company">Companies</button>
-        </div>
-        <input class="search" id="sheetFilter" placeholder="Search companies" aria-label="Search companies" hidden>
-        <div class="meters" id="sheets"></div>
-        <div id="sheetDetail"></div>
       </div>
     </section>
-  </div>
-
-  <footer>
-    Not affiliated with LeetCode. Sheets: Blind 75 &amp; Grind 75 by Yangshun Tay · NeetCode 150 by NeetCode ·
-    company lists by hxu296 (MIT, community data as of May 2022). <a href="/docs">API docs</a>
+  </main>
+  <footer class="band red">
+    <div class="inner">
+      <p class="big">On your marks.</p>
+      <a class="btn light" href="#startUser" id="backToStart">Enter your username</a>
+      <p class="fine">Not affiliated with LeetCode. Blind 75 and Grind 75 by Yangshun Tay, NeetCode 150 by NeetCode, company lists by hxu296 (MIT). <a href="/docs">API docs</a></p>
+    </div>
   </footer>
-</main>
+</div>
+
+<!-- ============ The app (a username is chosen) ============ -->
+<div id="app" hidden>
+  <aside class="side">
+    <a class="brand" href="#/today"><svg class="mark" aria-hidden="true"><use href="#i-mark"/></svg>LeetCoach</a>
+    <nav id="nav" aria-label="Main">
+      <a href="#/today"><svg aria-hidden="true"><use href="#i-today"/></svg>Today</a>
+      <a href="#/topics"><svg aria-hidden="true"><use href="#i-topics"/></svg>Topics</a>
+      <a href="#/sheets"><svg aria-hidden="true"><use href="#i-sheets"/></svg>Sheets</a>
+      <a href="#/companies"><svg aria-hidden="true"><use href="#i-companies"/></svg>Companies</a>
+      <a href="#/contests"><svg aria-hidden="true"><use href="#i-contests"/></svg>Contests</a>
+    </nav>
+    <div class="me">
+      <button class="btn line" id="syncBtn">Sync now</button>
+      <a href="#/account" id="meLink"><b id="meName"></b><span id="meSynced"></span></a>
+    </div>
+  </aside>
+  <main id="main" tabindex="-1">
+    <div id="status" role="status" aria-live="polite"></div>
+    <div id="page"></div>
+  </main>
+</div>
+
 <div id="tip" hidden></div>
-<datalist id="companies"></datalist>
 
-<script>
-// Everything from the API is inserted with textContent / attributes - never innerHTML.
-const $ = (id) => document.getElementById(id);
-function el(tag, props = {}, ...kids) {
-  const n = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (v == null || v === false) continue;
-    if (k === "text") n.textContent = v;
-    else if (k === "class") n.className = v;
-    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
-    else n.setAttribute(k, v === true ? "" : v);
-  }
-  kids.flat().forEach((c) => c != null && c !== false && n.append(c));
-  return n;
-}
-const TZ = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-const S = { user: null, sheets: [], topics: [], revision: null, contestsFor: null, sheetKind: "famous" };
-
-async function api(path, opts) {
-  const res = await fetch(path, opts);
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const detail = Array.isArray(body.detail) ? "Please check the values you entered." : body.detail;
-    const e = new Error(detail || `Something went wrong (${res.status})`); e.status = res.status; throw e;
-  }
-  return body;
-}
-const U = () => encodeURIComponent(S.user);
-function status(text, kind = "") {
-  $("status").replaceChildren(text ? el("p", { class: `notice ${kind}`, text, role: kind === "err" ? "alert" : "status" }) : "");
-}
-const fmtDay = (iso) => new Date(iso + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
-const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
-
-// ---------- Small building blocks ----------
-function diff(d) { return d ? el("span", { class: `diff d-${d.toLowerCase()}`, text: d }) : null; }
-const KIND = { "rusty-topic": "revision", challenge: "challenge", unfinished: "unfinished", revision: "revision" };
-function problemRow(p, why, kind, extra = []) {
-  return el("li", { class: "prow" },
-    el("div", { class: "main" },
-      el("a", { class: "title", href: p.url, target: "_blank", rel: "noopener", text: p.title,
-                title: (p.tags || []).join(", ") }),
-      why ? el("div", { class: "why", text: why }) : null),
-    el("div", { class: "right" },
-      p.classic ? el("span", { class: "label accent", text: "classic" }) : null,
-      KIND[kind] ? el("span", { class: "label", text: KIND[kind] }) : null,
-      ...extra,
-      diff(p.difficulty)));
-}
-function meter(name, ratio, figure, opts = {}) {
-  const pct = Math.max(0, Math.min(100, ratio * 100));
-  const props = { class: "meter" + (opts.onclick ? " click" : "") };
-  if (opts.onclick) Object.assign(props, { role: "button", tabindex: "0", onclick: opts.onclick,
-    onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); opts.onclick(); } } });
-  const row = el("div", props,
-    el("span", { class: "nm", title: name, text: name }),
-    el("div", { class: "bar", role: "meter", "aria-label": name, "aria-valuemin": "0", "aria-valuemax": "100",
-                "aria-valuenow": String(Math.round(pct)) }, el("span", { style: `width:${pct}%` })),
-    el("span", { class: "fig", text: figure }));
-  if (opts.key) row.dataset.key = opts.key;
-  return row;
-}
-function empty(text) { return el("p", { class: "empty", text }); }
-function skeletonRows(n) { return Array.from({ length: n }, () => el("div", { class: "skeleton", style: "height:42px;margin:8px 0" })); }
-
-// ---------- Start / load ----------
-function go(name) {
-  name = name.trim(); if (!name) return;
-  history.replaceState(null, "", `?u=${encodeURIComponent(name)}${location.hash}`);
-  load(name);
-}
-$("landForm").addEventListener("submit", (e) => { e.preventDefault(); go($("landUser").value); });
-$("topForm").addEventListener("submit", (e) => { e.preventDefault(); go($("topUser").value); });
-$("syncBtn").addEventListener("click", () => sync(false));
-
-async function load(name) {
-  S.user = name; S.contestsFor = null;
-  $("profile").hidden = true; $("connect").replaceChildren();
-  try { localStorage.setItem("lc-user", name); } catch {}
-  $("landing").hidden = true; $("topForm").hidden = false; $("topUser").value = name;
-  status("");
-  $("dash").hidden = false;
-  $("plan").replaceChildren(...skeletonRows(5)); $("revision").replaceChildren(...skeletonRows(3));
-  try {
-    await renderAll();
-  } catch (e) {
-    if (e.status === 404) { await sync(true); }
-    else { $("dash").hidden = true; status(friendly(e), "err"); }
-  }
-}
-function friendly(e) {
-  return /fetch|network/i.test(e.message) ? "Can't reach LeetCoach. Is the start-api window still open?" : e.message;
-}
-
-async function sync(first) {
-  const btn = $("syncBtn"); btn.disabled = true; btn.textContent = "Syncing…";
-  if (first) { $("dash").hidden = true; status(`Fetching ${S.user}'s LeetCode history for the first time…`); }
-  try {
-    const { job_id } = await api(`/sync/users/${U()}`, { method: "POST" });
-    await pollJob(job_id);
-    await renderAll();
-    status("");
-  } catch (e) {
-    status(`Couldn't sync: ${friendly(e)}`, "err");
-  } finally { btn.disabled = false; btn.textContent = "Sync"; }
-}
-async function pollJob(id) {
-  for (let i = 0; i < 1200; i++) {
-    const job = await api(`/jobs/${encodeURIComponent(id)}`);
-    if (job.status === "finished") return;
-    if (job.status === "failed") throw new Error((job.error || "Sync failed").replace(/^.*Error: /, ""));
-    if (job.progress && job.progress.pages) status(`Syncing… page ${job.progress.pages} of your history`);
-    await new Promise((r) => setTimeout(r, 1500));
-  }
-}
-
-async function renderAll() {
-  const [summary, activity, recs, revision, conn, topics, sheets] = await Promise.all([
-    api(`/users/${U()}/summary`),
-    api(`/users/${U()}/activity?days=365&tz=${encodeURIComponent(TZ)}`),
-    api(`/users/${U()}/recommendations/today?n=5`),
-    api(`/users/${U()}/revision?n=10&tz=${encodeURIComponent(TZ)}`),
-    api(`/users/${U()}/connect`),
-    api(`/users/${U()}/topics`),
-    api(`/users/${U()}/sheets`),
-  ]);
-  $("dash").hidden = false; $("syncBtn").hidden = false;
-  renderProfile(summary, activity.streaks);
-  renderConnect(conn);
-  renderPlan(recs.problems);
-  S.revision = revision; renderRevision(false);
-  renderActivity(activity);
-  S.topics = topics.topics; renderTopics(false);
-  S.sheets = sheets; renderSheets();
-  $("companies").replaceChildren(...sheets.filter((x) => x.kind === "company")
-    .sort((a, b) => a.name.localeCompare(b.name)).map((x) => el("option", { value: x.name })));
-  showTab(currentTab());
-}
-
-// ---------- Profile header ----------
-function renderProfile(s, streaks) {
-  $("profile").hidden = false;
-  $("pName").textContent = s.username;
-  $("pSynced").textContent = s.last_synced_at ? `Synced ${new Date(s.last_synced_at).toLocaleString(undefined,
-    { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}` : "";
-  $("pSolved").textContent = s.solved.toLocaleString();
-  const d = s.solved_by_difficulty;
-  const stat = (v, k, cls) => el("div", { class: "stat" }, el("div", { class: `v num ${cls || ""}`, text: v }), el("div", { class: "k", text: k }));
-  $("pStats").replaceChildren(
-    stat(d.Easy, "Easy", "d-easy"), stat(d.Medium, "Medium", "d-medium"), stat(d.Hard, "Hard", "d-hard"),
-    stat(plural(streaks.current, "day"), "Streak"),
-    stat(s.first_try_rate == null ? "—" : `${Math.round(s.first_try_rate * 100)}%`, "First try"));
-}
-
-// ---------- Connect (compact banner; instructions only when asked) ----------
-function renderConnect(conn) {
-  const box = $("connect");
-  if (conn.connected) {
-    box.replaceChildren(el("div", { class: "banner ok" }, el("b", { text: "✓ Full history connected" }),
-      el("button", { class: "link small", text: "Disconnect", onclick: async () => {
-        await api(`/users/${U()}/connect`, { method: "DELETE" }).catch(() => {}); renderAll(); } })));
-    return;
-  }
-  const form = el("div", { class: "connect-form", hidden: true });
-  const session = el("input", { type: "password", placeholder: "LEETCODE_SESSION", "aria-label": "LEETCODE_SESSION cookie", autocomplete: "off" });
-  const csrf = el("input", { type: "password", placeholder: "csrftoken", "aria-label": "csrftoken cookie", autocomplete: "off" });
-  const msg = el("div");
-  const submit = el("button", { class: "btn", text: "Connect" });
-  submit.addEventListener("click", async () => {
-    submit.disabled = true; msg.replaceChildren(el("p", { class: "tiny", text: "Checking with LeetCode…" }));
-    try {
-      const r = await api(`/users/${U()}/connect`, { method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ session: session.value, csrf_token: csrf.value }) });
-      session.value = csrf.value = ""; msg.replaceChildren();
-      await pollJob(r.job_id); await renderAll(); status("");
-    } catch (e) { msg.replaceChildren(el("p", { class: "notice err", text: e.message })); }
-    finally { submit.disabled = false; }
-  });
-  form.append(
-    el("ol", {},
-      el("li", { text: "Open leetcode.com in Chrome while logged in." }),
-      el("li", { text: "Press F12 → Application → Cookies → https://leetcode.com." }),
-      el("li", { text: "Copy the values of LEETCODE_SESSION and csrftoken here." })),
-    el("div", { class: "fields" }, session, csrf, submit),
-    el("p", { class: "tiny", style: "margin:8px 0 0", text: "Checked with LeetCode, then stored encrypted on this computer only. Treat them like a password." }),
-    msg);
-  const toggle = el("button", { class: "link small", text: conn.expired ? "Reconnect" : "Connect full history" });
-  toggle.addEventListener("click", () => { form.hidden = !form.hidden; if (!form.hidden) session.focus(); });
-  box.replaceChildren(
-    el("div", { class: "banner" },
-      el("span", { text: conn.expired ? "Your LeetCode login expired." : "Only your last ~20 solves are visible, so scores are approximate." }),
-      toggle),
-    form);
-}
-
-// ---------- Tabs ----------
-const TABS = ["today", "progress", "prep"];
-function currentTab() { const h = location.hash.slice(1); return TABS.includes(h) ? h : "today"; }
-function showTab(name) {
-  for (const t of TABS) {
-    $(`t-${t}`).setAttribute("aria-selected", String(t === name));
-    $(`t-${t}`).tabIndex = t === name ? 0 : -1;
-    $(`p-${t}`).hidden = t !== name;
-  }
-  if (location.hash.slice(1) !== name) history.replaceState(null, "", `${location.search}#${name}`);
-  if (name === "progress") { scrollHeatToEnd(); loadContests(); }
-}
-document.querySelectorAll(".tab").forEach((b) => {
-  b.addEventListener("click", () => showTab(b.dataset.tab));
-  b.addEventListener("keydown", (e) => {
-    const i = TABS.indexOf(b.dataset.tab);
-    const next = e.key === "ArrowRight" ? TABS[(i + 1) % 3] : e.key === "ArrowLeft" ? TABS[(i + 2) % 3] : null;
-    if (next) { e.preventDefault(); showTab(next); $(`t-${next}`).focus(); }
-  });
-});
-
-// ---------- Today ----------
-function renderPlan(problems) {
-  $("plan").replaceChildren(...(problems.length ? problems.map((p) => problemRow(p, p.reason, p.kind))
-    : [empty("No suggestions yet - sync again after solving a few problems.")]));
-}
-function renderRevision(all) {
-  const r = S.revision;
-  $("revCount").textContent = r.due_total ? `${r.due_total} due` : "";
-  const items = all ? r.items : r.items.slice(0, 3);
-  $("revision").replaceChildren(...(items.length
-    ? items.map((it) => problemRow(it.problem, it.reason, null, [el("span", { class: "label", text: `${it.stage + 1}/4` })]))
-    : [empty("Nothing to revise today. Problems come back here 3 days after you solve them.")]));
-  $("revMore").hidden = all || r.items.length <= 3;
-}
-$("revMore").addEventListener("click", () => renderRevision(true));
-
-// ---------- Progress: activity heatmap ----------
-const level = (n) => (n <= 0 ? 0 : n === 1 ? 1 : n === 2 ? 2 : n <= 4 ? 3 : 4);
-function renderActivity(activity) {
-  const days = activity.heatmap;
-  const lead = new Date(days[0].date + "T00:00:00").getDay();
-  const cells = Array.from({ length: lead }, () => el("span", { style: "visibility:hidden" }));
-  const months = [];
-  days.forEach((d, i) => {
-    const date = new Date(d.date + "T00:00:00");
-    const col = Math.floor((i + lead) / 7);
-    if (date.getDate() === 1) months.push([col, date.toLocaleDateString(undefined, { month: "short" })]);
-    const text = `${plural(d.solved, "problem")} solved · ${fmtDay(d.date)}`;
-    const c = el("span", { class: "c", "data-l": level(d.solved), "aria-label": text });
-    c.addEventListener("pointermove", (ev) => tip(ev, text));
-    c.addEventListener("pointerleave", hideTip);
-    cells.push(c);
-  });
-  $("heat").replaceChildren(...cells);
-  $("heat").setAttribute("aria-label", "Problems solved per day over the last year");
-  $("months").replaceChildren(...months.map(([col, name]) => el("span", { style: `grid-column:${col + 1}`, text: name })));
-  const s = activity.streaks;
-  $("streaks").textContent = `Streak ${plural(s.current, "day")} · best ${plural(s.longest, "day")}`;
-  const active = days.filter((d) => d.solved > 0).reverse();
-  $("heatTable").replaceChildren(el("tr", {}, el("th", { text: "Day" }), el("th", { text: "Solved" })),
-    ...(active.length ? active.map((d) => el("tr", {}, el("td", { text: fmtDay(d.date) }), el("td", { text: d.solved })))
-      : [el("tr", {}, el("td", { text: "No activity yet" }))]));
-}
-function scrollHeatToEnd() { const w = $("heatWrap"); w.scrollLeft = w.scrollWidth; }
-
-// ---------- Progress: topics ----------
-function renderTopics(all) {
-  const list = all ? S.topics : S.topics.slice(0, 8);
-  $("topics").replaceChildren(...(list.length ? list.map((t) =>
-    meter(t.name, t.true_mastery / 100, `${t.true_mastery} · ${t.level}`, { key: t.slug, onclick: () => practise(t) }))
-    : [empty("Solve and sync a few problems to see your topics.")]));
-  $("topicsMore").hidden = all || S.topics.length <= 8;
-  if (!all && list.length) practise(list.reduce((a, b) => (b.true_mastery < a.true_mastery ? b : a)));
-}
-$("topicsMore").addEventListener("click", () => renderTopics(true));
-async function practise(t) {
-  document.querySelectorAll("#topics .meter").forEach((m) => m.classList.toggle("active", m.dataset.key === t.slug));
-  $("practiseTitle").textContent = `Practise ${t.name}`;
-  const box = $("practise");
-  box.replaceChildren(...skeletonRows(3));
-  try {
-    const r = await api(`/users/${U()}/recommendations/topics/${encodeURIComponent(t.slug)}?n=5`);
-    box.replaceChildren(r.problems.length
-      ? el("ul", { class: "plist" }, ...r.problems.map((p) => problemRow(p, `${p.ac_rate}% acceptance`, null)))
-      : empty("You've solved everything we'd suggest here."));
-    if (innerWidth < 860) box.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  } catch (e) { box.replaceChildren(el("p", { class: "notice err", text: e.message })); }
-}
-
-// ---------- Progress: contests ----------
-async function loadContests() {
-  if (S.contestsFor === S.user) return;
-  S.contestsFor = S.user;
-  const box = $("contests");
-  box.replaceChildren(el("div", { class: "skeleton", style: "height:120px" }));
-  try {
-    const r = await api(`/users/${U()}/contests`);
-    if (!r.participated) { box.replaceChildren(empty("No contests yet. LeetCode's weekly contests are great practice under time pressure.")); return; }
-    const i = r.info;
-    const stat = (v, k) => el("div", { class: "stat" }, el("div", { class: "v num", text: v }), el("div", { class: "k", text: k }));
-    box.replaceChildren(
-      el("div", { class: "stats", style: "margin-left:0" },
-        stat(Math.round(i.rating).toLocaleString(), "Rating"),
-        stat(i.top_percentage != null ? `Top ${i.top_percentage}%` : "—", "Worldwide"),
-        stat(i.attended, "Contests"),
-        stat(i.badge || "—", "Badge"),
-        r.next_badge ? stat(`${r.points_to_next_badge} pts`, `to ${r.next_badge}`) : null),
-      ratingChart(i.history, box.clientWidth),
-      el("details", {}, el("summary", { text: "Table view" }),
-        el("table", {}, el("tr", {}, ...["Contest", "Date", "Rank", "Solved", "Rating"].map((h) => el("th", { text: h }))),
-          ...i.history.slice().reverse().map((c) => el("tr", {}, el("td", { text: c.title }), el("td", { text: fmtDay(c.start_time.slice(0, 10)) }),
-            el("td", { text: c.ranking.toLocaleString() }), el("td", { text: `${c.problems_solved}/${c.total_problems}` }),
-            el("td", { text: Math.round(c.rating).toLocaleString() }))))));
-  } catch (e) { S.contestsFor = null; box.replaceChildren(empty(`Couldn't load contests: ${e.message}`)); }
-}
-
-// One series: no legend box (the card title names it). 2px line, end dot + direct label,
-// hairline grid, crosshair tooltip; the table view is the accessible fallback.
-function ratingChart(history, width = 900) {
-  if (history.length < 2) return empty("Your rating chart appears after your second contest.");
-  const NS = "http://www.w3.org/2000/svg";
-  const svg = (tag, a = {}) => { const n = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) n.setAttribute(k, v); return n; };
-  const label = (x, y, text, anchor = "start") => { const t = svg("text", { x, y, "text-anchor": anchor }); t.textContent = text; return t; };
-  const W = Math.max(300, Math.min(900, Math.round(width) || 900)), H = W < 600 ? 200 : 230, L = 48, R = W < 600 ? 52 : 64, T = 12, B = 26;
-  const pts = history.map((c) => ({ t: new Date(c.start_time).getTime(), r: c.rating, c }));
-  const lo = Math.floor((Math.min(...pts.map((p) => p.r)) - 50) / 100) * 100;
-  const hi = Math.ceil((Math.max(...pts.map((p) => p.r)) + 50) / 100) * 100;
-  const t0 = pts[0].t, t1 = pts[pts.length - 1].t;
-  const x = (t) => L + ((t - t0) / (t1 - t0 || 1)) * (W - L - R);
-  const y = (r) => T + (1 - (r - lo) / (hi - lo)) * (H - T - B);
-  const first = pts[0], last = pts[pts.length - 1];  // used by the reference labels below
-  const root = svg("svg", { viewBox: `0 0 ${W} ${H}`, class: "chart", role: "img",
-    "aria-label": `Contest rating across ${pts.length} contests, from ${Math.round(first.r)} to ${Math.round(last.r)}` });
-  const step = hi - lo > 600 ? 200 : 100;
-  for (let v = lo; v <= hi; v += step) root.append(svg("line", { class: "grid", x1: L, x2: W - R, y1: y(v), y2: y(v) }), label(L - 8, y(v) + 4, v.toLocaleString(), "end"));
-  for (const [name, val] of [["Knight", 1850], ["Guardian", 2200]]) {
-    if (val > lo && val < hi) {
-      const nearEnd = Math.abs(y(val) - y(last.r)) < 18;  // would collide with the end value -> go left
-      root.append(svg("line", { class: "ref", x1: L, x2: W - R, y1: y(val), y2: y(val) }),
-        nearEnd ? label(L + 6, y(val) - 5, `${name} ${val.toLocaleString()}`)
-                : label(W - R - 4, y(val) - 5, `${name} ${val.toLocaleString()}`, "end"));
-    }
-  }
-  const month = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", year: "numeric" });
-  root.append(label(x(first.t), H - 6, month(first.t)), label(x(last.t), H - 6, month(last.t), "end"));  // two labels fit even at 300px
-  root.append(svg("path", { class: "line", d: pts.map((p, k) => `${k ? "L" : "M"}${x(p.t).toFixed(1)},${y(p.r).toFixed(1)}`).join("") }));
-  root.append(svg("circle", { class: "dot", cx: x(last.t), cy: y(last.r), r: 5 }), label(x(last.t) + 10, y(last.r) + 4, Math.round(last.r).toLocaleString()));
-  const cross = svg("line", { class: "cross", y1: T, y2: H - B, visibility: "hidden" });
-  const mark = svg("circle", { class: "dot", r: 5, visibility: "hidden" });
-  const hit = svg("rect", { x: L - 10, y: 0, width: W - L - R + 20, height: H, fill: "transparent" });
-  hit.addEventListener("pointermove", (ev) => {
-    const b = root.getBoundingClientRect(); const mx = ((ev.clientX - b.left) / b.width) * W;
-    const p = pts.reduce((a, c) => (Math.abs(x(c.t) - mx) < Math.abs(x(a.t) - mx) ? c : a));
-    cross.setAttribute("x1", x(p.t)); cross.setAttribute("x2", x(p.t));
-    mark.setAttribute("cx", x(p.t)); mark.setAttribute("cy", y(p.r));
-    cross.setAttribute("visibility", "visible"); mark.setAttribute("visibility", "visible");
-    tip(ev, `${Math.round(p.r).toLocaleString()} · ${p.c.title} · rank ${p.c.ranking.toLocaleString()} · ${p.c.problems_solved}/${p.c.total_problems} solved`);
-  });
-  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); mark.setAttribute("visibility", "hidden"); hideTip(); });
-  root.append(cross, mark, hit);
-  return root;
-}
-
-// ---------- Interview prep ----------
-function companySlug(name) {
-  const want = name.trim().toLowerCase();
-  const s = S.sheets.find((x) => x.kind === "company" && x.name.toLowerCase() === want);
-  return s ? s.slug : null;
-}
-$("prepForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const box = $("readiness"); const slug = companySlug($("company").value);
-  $("planBox").hidden = true; $("prepPlan").replaceChildren();
-  if (!slug) { box.replaceChildren(el("p", { class: "notice err", text: "Choose a company from the list." })); return; }
-  box.replaceChildren(el("div", { class: "skeleton", style: "height:140px" }));
-  try {
-    const r = await api(`/users/${U()}/readiness/${slug}`);
-    const eta = r.remaining_for_target === 0 ? "You've covered 70% of their most-asked problems."
-      : `${plural(r.remaining_for_target, "more problem")} to cover 70% of their most-asked` + (r.ready_by ? ` · about ${fmtDay(r.ready_by)} at your pace` : "");
-    box.replaceChildren(
-      el("div", { class: "readiness-top" },
-        el("div", {}, el("div", { class: "score num", text: `${r.score}%` }), el("div", { class: "tiny", text: `ready for ${r.company}` })),
-        el("div", { style: "flex:1;min-width:220px" },
-          el("div", { text: `Solved ${r.solved_top} of their ${r.top_count} most-asked problems.` }),
-          el("div", { class: "muted small", text: eta }),
-          el("div", { class: "tiny", text: r.note }))),
-      el("div", { class: "meters" }, ...r.topics.slice(0, 6).map((t) => {
-        const m = meter(t.name, t.mastery / 100, `${t.mastery} · `);
-        m.querySelector(".fig").append(el("span", { class: `verdict ${t.verdict.replace(" ", "-")}`, text: t.verdict }));
-        return m;
-      })),
-      r.next_problems.length ? el("div", { class: "subh", text: "Solve these first" }) : null,
-      el("ul", { class: "plist" }, ...r.next_problems.slice(0, 3).map((p) => problemRow(p, null, null))));
-    $("planBox").hidden = false;
-  } catch (err) { box.replaceChildren(el("p", { class: "notice err", text: err.message })); }
-});
-$("planForm").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const slug = companySlug($("company").value); const box = $("prepPlan");
-  const days = Math.min(90, Math.max(1, Number($("plDays").value) || 30));
-  const per = Math.min(10, Math.max(1, Number($("plPer").value) || 3));
-  box.replaceChildren(...skeletonRows(3));
-  try {
-    const q = new URLSearchParams({ days, per_day: per, tz: TZ }); if (slug) q.set("company", slug);
-    const r = await api(`/users/${U()}/plan?${q}`);
-    const dayEl = (d) => el("div", { class: "day" }, el("h4", { text: `Day ${d.day} · ${fmtDay(d.date)}` }),
-      el("ul", { class: "plist" }, ...d.items.map((it) => problemRow(it.problem, it.reason, it.kind))));
-    const total = r.plan.reduce((n, d) => n + d.items.length, 0);
-    box.replaceChildren(el("p", { class: "tiny", text: `${plural(total, "problem")} over ${plural(r.plan.length, "day")}. It updates as you solve.` }),
-      ...r.plan.slice(0, 3).map(dayEl),
-      r.plan.length > 3 ? el("details", {}, el("summary", { text: `Show all ${r.plan.length} days` }), ...r.plan.slice(3).map(dayEl)) : null);
-  } catch (err) { box.replaceChildren(el("p", { class: "notice err", text: err.message })); }
-});
-
-// ---------- Sheets ----------
-document.querySelectorAll(".seg button").forEach((b) => b.addEventListener("click", () => {
-  S.sheetKind = b.dataset.kind;
-  document.querySelectorAll(".seg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-  $("sheetFilter").hidden = S.sheetKind !== "company"; $("sheetDetail").replaceChildren();
-  renderSheets();
-}));
-$("sheetFilter").addEventListener("input", renderSheets);
-function renderSheets() {
-  const q = $("sheetFilter").value.trim().toLowerCase();
-  let list = S.sheets.filter((s) => s.kind === S.sheetKind);
-  if (S.sheetKind === "company") list = list.filter((s) => !q || s.name.toLowerCase().includes(q)).sort((a, b) => b.total - a.total).slice(0, q ? 30 : 8);
-  $("sheets").replaceChildren(...(list.length ? list.map((s) =>
-    meter(s.name, s.solved / s.total, `${s.solved} / ${s.total}`, { key: s.slug, onclick: () => sheetDetail(s.slug) }))
-    : [empty("No matching companies.")]));
-}
-async function sheetDetail(slug) {
-  document.querySelectorAll("#sheets .meter").forEach((m) => m.classList.toggle("active", m.dataset.key === slug));
-  const box = $("sheetDetail");
-  box.replaceChildren(el("div", { class: "sheet-detail" }, ...skeletonRows(2)));
-  try {
-    const d = await api(`/users/${U()}/sheets/${encodeURIComponent(slug)}`);
-    const icon = { solved: "✓", attempted: "◐", todo: "○" };
-    const parts = [el("div", { class: "card-h" }, el("h2", { text: d.sheet.name, style: "font-size:15px" }),
-      el("span", { class: "aside tiny", text: `${d.progress.solved}/${d.progress.total} solved` }))];
-    if (d.next_up) parts.push(el("p", { class: "small", style: "margin:4px 0 0" }, "Next up: ",
-      el("a", { href: d.next_up.url, target: "_blank", rel: "noopener", text: d.next_up.title, style: "font-weight:600" })));
-    for (const sec of d.sections) {
-      if (d.sections.length > 1) parts.push(el("div", { class: "sec-title", text: sec.name }));
-      parts.push(el("ul", { class: "sheet-items" }, ...sec.problems.map((p) => el("li", {},
-        el("span", { class: `st ${p.status}`, text: icon[p.status], "aria-label": p.status }),
-        el("a", { href: p.url, target: "_blank", rel: "noopener", text: p.title }),
-        diff(p.difficulty),
-        p.premium ? el("span", { class: "label", text: "premium" }) : null,
-        p.frequency ? el("span", { class: "tiny", text: `×${p.frequency}` }) : null))));
-    }
-    parts.push(el("p", { class: "tiny", style: "margin-top:12px", text: `Source: ${d.sheet.source}` }));
-    box.replaceChildren(el("div", { class: "sheet-detail" }, ...parts));
-  } catch (e) { box.replaceChildren(el("p", { class: "notice err", text: e.message })); }
-}
-
-// ---------- Tooltip ----------
-function tip(ev, text) {
-  const t = $("tip"); t.textContent = text; t.hidden = false;
-  t.style.left = Math.min(ev.clientX + 12, innerWidth - t.offsetWidth - 8) + "px";
-  t.style.top = Math.max(ev.clientY - 36, 8) + "px";
-}
-function hideTip() { $("tip").hidden = true; }
-
-// ---------- Boot ----------
-window.addEventListener("hashchange", () => S.user && showTab(currentTab()));
-{
-  let start = new URLSearchParams(location.search).get("u");
-  if (!start) { try { start = localStorage.getItem("lc-user"); } catch {} }
-  if (start) load(start); else $("landUser").focus();
-}
-</script>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-mark" viewBox="0 0 24 24"><path d="M3 21A18 18 0 0 1 21 3M10 21a11 11 0 0 1 11-11"/><circle cx="19.500" cy="19.500" r="2.500" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-today" viewBox="0 0 24 24"><circle cx="12" cy="13.500" r="7.500"/><path d="M12 13.500v-4M9.500 2.500h5M12 2.500V6M18 6.500l1.500 1.500"/></symbol>
+  <symbol id="i-topics" viewBox="0 0 24 24"><path d="M3 6h11M3 12h17M3 18h7"/><circle cx="17" cy="6" r="1.600"/><circle cx="13" cy="18" r="1.600"/></symbol>
+  <symbol id="i-sheets" viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9.500 8.500h5M9.500 12.500h5M9.500 16.500h3"/></symbol>
+  <symbol id="i-companies" viewBox="0 0 24 24"><path d="M4 21V5l9-2v18M13 9h7v12M2.500 21h19M7.500 8.500h2M7.500 12.500h2M7.500 16.500h2M16.500 13h.5M16.500 17h.5"/></symbol>
+  <symbol id="i-contests" viewBox="0 0 24 24"><path d="M3 21v-6h6v6M9 21V9h6v12M15 21v-9h6v9M2 21h20M12 2.500v3"/></symbol>
+</svg>
+<script type="module" src="/static/js/app.js"></script>
 </body>
 </html>

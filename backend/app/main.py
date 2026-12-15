@@ -1,7 +1,9 @@
+import mimetypes
 from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.responses import FileResponse, Response
+from fastapi.staticfiles import StaticFiles
 
 from app.api.routes import connect, health, practice, recommendations, sheets, sync, users
 from app.core.config import get_settings
@@ -11,13 +13,28 @@ settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
 
 
-HOME_PAGE = Path(__file__).parent / "static" / "index.html"
+STATIC = Path(__file__).parent / "static"
+
+# Some Windows PCs have ".js" registered as plain text, and browsers refuse to run that.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("font/woff2", ".woff2")
+
+# "no-cache" = keep a copy, but ask if it changed. Without it people can see an old design.
+FRESH = {"Cache-Control": "no-cache"}
+
+
+class FreshStaticFiles(StaticFiles):
+    def file_response(self, *args, **kwargs) -> Response:
+        response = super().file_response(*args, **kwargs)
+        response.headers.update(FRESH)
+        return response
 
 
 @app.get("/", include_in_schema=False)
 def home() -> FileResponse:
-    """The LeetCoach page people use. Developers' API explorer stays at /docs."""
-    return FileResponse(HOME_PAGE)
+    """The LeetCoach website. Developers' API explorer stays at /docs."""
+    return FileResponse(STATIC / "index.html", headers=FRESH)
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -26,6 +43,7 @@ def favicon() -> Response:
     return Response(status_code=204)
 
 
+app.mount("/static", FreshStaticFiles(directory=STATIC), name="static")
 app.include_router(health.router)
 app.include_router(sync.router)
 app.include_router(users.router)

@@ -191,7 +191,7 @@ def eligible(p: CatalogEntry, view: UserView) -> bool:
 def _reason(kind: str, focus: TopicNeed, p: CatalogEntry, target: float) -> str:
     """One short line. Difficulty/acceptance and "classic" are shown as labels in the UI."""
     if kind == "new-topic":
-        return f"Start {focus.name} - an important topic you haven't solved yet."
+        return f"Start {focus.name} - an important topic with no solves on record."
     if kind == "rusty-topic":
         return f"Revise {focus.name} - no solve in {focus.days_since} days."
     if kind == "challenge":

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.routes import practice
 from app.api.routes.connect import get_leetcode_client
-from app.connectors.leetcode import ContestEntry, ContestInfo, LeetCodeError
+from app.connectors.leetcode import ContestEntry, ContestInfo, LeetCodeError, PublicTotals
 from app.main import app
 from app.models import Platform, Problem, Profile, Sheet, SheetProblem, Submission, Tag
 
@@ -110,3 +110,22 @@ def test_contests_none_and_unknown_user(client: TestClient, contests) -> None:
     app.dependency_overrides[get_leetcode_client] = lambda: FakeLeetCode(
         LeetCodeError("That user does not exist."))
     assert client.get("/users/ghost/contests").status_code == 404
+
+
+def test_totals_are_cached_and_unknown_user_is_404(client: TestClient, contests) -> None:
+    class Totals:
+        calls = 0
+
+        def get_public_totals(self, username):
+            Totals.calls += 1
+            if username == "ghost":
+                raise LeetCodeError("That user does not exist.")
+            return PublicTotals(solved=564, by_difficulty={"Easy": 206}, topics=[])
+
+    practice._totals_cache.clear()
+    app.dependency_overrides[get_leetcode_client] = Totals
+    assert client.get("/users/rahul/totals").json()["solved"] == 564
+    client.get("/users/rahul/totals")
+    assert Totals.calls == 1
+    assert client.get("/users/ghost/totals").status_code == 404
+    practice._totals_cache.clear()

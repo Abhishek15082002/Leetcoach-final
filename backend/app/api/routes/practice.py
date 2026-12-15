@@ -4,6 +4,7 @@ GET /users/{u}/revision?n=5                          spaced-repetition: what to 
 GET /users/{u}/readiness/{company_sheet}             "am I ready for Amazon?"
 GET /users/{u}/plan?days=30&per_day=3&company=...    day-by-day prep plan to a deadline
 GET /users/{u}/contests                              contest rating, history, next badge
+GET /users/{u}/totals                                solved counts LeetCode shows publicly
 """
 
 import time
@@ -21,7 +22,7 @@ from app.analytics.mastery import ACCEPTED, all_problem_stats, topic_mastery
 from app.analytics.readiness import CompanyProblem, readiness
 from app.analytics.revision import revision_queue
 from app.api.routes.connect import get_leetcode_client
-from app.connectors.leetcode import ContestInfo, LeetCodeClient, LeetCodeError
+from app.connectors.leetcode import ContestInfo, LeetCodeClient, LeetCodeError, PublicTotals
 from app.db.session import get_db
 from app.models import Problem, Sheet, SheetProblem
 from app.recommender.engine import CatalogEntry, tag_importance, topic_needs, topic_picks
@@ -304,3 +305,26 @@ def get_contests(username: str, client: Client) -> ContestResponse:
         next_badge=nxt[0] if nxt else None,
         points_to_next_badge=round(nxt[1] - info.rating) if nxt else None,
     )
+
+
+# ---------- Public totals ----------
+
+_totals_cache: dict[str, tuple[float, PublicTotals]] = {}
+
+
+@router.get("/{username}/totals")
+def get_totals(username: str, client: Client) -> PublicTotals:
+    """Some people hide their recent solves. Sync then finds nothing, and without these
+    totals somebody with 500 solves would look like a beginner."""
+    key = username.lower()
+    cached = _totals_cache.get(key)
+    if cached and time.monotonic() - cached[0] < CONTEST_TTL:
+        return cached[1]
+    try:
+        totals = client.get_public_totals(username)
+    except LeetCodeError as e:
+        if "does not exist" in str(e).lower():
+            raise HTTPException(404, f"LeetCode user '{username}' does not exist") from None
+        raise HTTPException(502, "LeetCode didn't answer - try again in a minute") from None
+    _totals_cache[key] = (time.monotonic(), totals)
+    return totals

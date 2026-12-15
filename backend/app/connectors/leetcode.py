@@ -98,6 +98,20 @@ class ContestInfo(BaseModel):
     history: list[ContestEntry]
 
 
+class TopicCount(BaseModel):
+    slug: str
+    name: str
+    solved: int
+
+
+class PublicTotals(BaseModel):
+    """How MANY problems someone solved. Public even when the list of solves is hidden."""
+
+    solved: int
+    by_difficulty: dict[str, int]
+    topics: list[TopicCount]
+
+
 @dataclass(frozen=True)
 class Credentials:
     """A user's LeetCode browser cookies. Lets us read their FULL private history."""
@@ -134,6 +148,19 @@ query problemList($skip: Int!, $limit: Int!) {
 USER_EXISTS_QUERY = """
 query userExists($username: String!) {
   matchedUser(username: $username) { username }
+}
+"""
+
+PUBLIC_TOTALS_QUERY = """
+query publicTotals($username: String!) {
+  matchedUser(username: $username) {
+    submitStatsGlobal { acSubmissionNum { difficulty count } }
+    tagProblemCounts {
+      fundamental { tagName tagSlug problemsSolved }
+      intermediate { tagName tagSlug problemsSolved }
+      advanced { tagName tagSlug problemsSolved }
+    }
+  }
 }
 """
 
@@ -249,6 +276,22 @@ class LeetCodeClient:
         """Public: anyone's last ~20 ACCEPTED solves (LeetCode caps it at about 20)."""
         data = self._query(RECENT_AC_QUERY, {"username": username, "limit": limit})
         return [SubmissionRecord(**s) for s in data["recentAcSubmissionList"] or []]
+
+    def get_public_totals(self, username: str) -> PublicTotals:
+        """Public: solved counts overall, by difficulty and by topic."""
+        user = self._query(PUBLIC_TOTALS_QUERY, {"username": username})["matchedUser"]
+        if user is None:
+            raise LeetCodeError("That user does not exist.")
+        counts = {c["difficulty"]: c["count"] for c in user["submitStatsGlobal"]["acSubmissionNum"]}
+        groups = user["tagProblemCounts"] or {}
+        topics = [
+            TopicCount(slug=t["tagSlug"], name=t["tagName"], solved=t["problemsSolved"])
+            for group in groups.values() for t in group or [] if t["problemsSolved"]
+        ]
+        return PublicTotals(
+            solved=counts.pop("All", 0), by_difficulty=counts,
+            topics=sorted(topics, key=lambda t: -t.solved),
+        )
 
     def get_signed_in_username(self, credentials: Credentials) -> str | None:
         """Who do these cookies belong to? None if they're expired/invalid."""
