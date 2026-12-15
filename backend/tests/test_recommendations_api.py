@@ -60,8 +60,8 @@ def test_sync_marks_recommendation_solved(client: TestClient, setup, db: Session
     picked = client.get("/users/rahul/recommendations/today?n=1").json()["problems"][0]["slug"]
 
     class FakeLeetCode:  # the user solves the recommended problem, then we sync
-        def username_exists(self, u):
-            return True
+        def find_username(self, u):
+            return u
 
         def get_recent_accepted(self, u, limit=20):
             ts = int(datetime.now(UTC).timestamp()) + 60

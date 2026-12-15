@@ -86,10 +86,10 @@ def _load(db: Session, username: str) -> UserData:
     return data
 
 
-def _zone(tz: str) -> ZoneInfo:
+def zone_or_400(tz: str) -> ZoneInfo:
     try:
         return ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         raise HTTPException(400, f"unknown time zone '{tz}' (try 'Asia/Kolkata')") from None
 
 
@@ -144,7 +144,7 @@ def get_activity(
     tz: str = "UTC",
 ) -> ActivityResponse:
     data = _load(db, username)
-    zone = _zone(tz)
+    zone = zone_or_400(tz)
     today = datetime.now(zone).date()
     s = streaks(data.attempts, zone, today)
     return ActivityResponse(

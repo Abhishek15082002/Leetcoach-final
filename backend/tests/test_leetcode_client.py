@@ -43,7 +43,7 @@ def test_retries_on_server_error_then_succeeds() -> None:
             return httpx.Response(503)  # LeetCode hiccup
         return httpx.Response(200, json={"data": {"matchedUser": {"username": "x"}}})
 
-    assert make_client(handler).username_exists("x") is True
+    assert make_client(handler).find_username("X") == "x"
     assert calls["n"] == 3  # failed twice, worked on the 3rd try
 
 
@@ -55,7 +55,7 @@ def test_gives_up_after_max_attempts() -> None:
         return httpx.Response(429)  # always rate-limited
 
     with pytest.raises(Exception, match="429"):
-        make_client(handler).username_exists("x")
+        make_client(handler).find_username("x")
     assert calls["n"] == 4
 
 
@@ -64,14 +64,14 @@ def test_graphql_error_is_raised() -> None:
         return httpx.Response(200, json={"errors": [{"message": "bad query"}], "data": None})
 
     with pytest.raises(LeetCodeError, match="bad query"):
-        make_client(handler).username_exists("x")
+        make_client(handler).find_username("x")
 
 
 def test_unknown_user_returns_false() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(200, json={"data": {"matchedUser": None}})
 
-    assert make_client(handler).username_exists("nobody_here_123") is False
+    assert make_client(handler).find_username("nobody_here_123") is None
 
 
 def test_unknown_user_error_from_real_leetcode_returns_false() -> None:
@@ -80,7 +80,7 @@ def test_unknown_user_error_from_real_leetcode_returns_false() -> None:
         body = {"errors": [{"message": "That user does not exist."}], "data": {"matchedUser": None}}
         return httpx.Response(200, json=body)
 
-    assert make_client(handler).username_exists("nobody_here_123") is False
+    assert make_client(handler).find_username("nobody_here_123") is None
 
 
 def test_cookies_are_sent_only_when_given() -> None:
@@ -96,7 +96,7 @@ def test_cookies_are_sent_only_when_given() -> None:
 
     client = make_client(handler)
     assert client.get_signed_in_username(Credentials("sess", "tok")) == "r"
-    client.username_exists("r")  # public call afterwards must NOT carry the cookie
+    client.find_username("r")  # public call afterwards must NOT carry the cookie
     assert seen == ["tok", None]
 
 

@@ -35,8 +35,8 @@ export async function api(path, options) {
   catch { throw new ApiError("LeetCoach isn’t answering. Is the start-api window still open?", 0); }
   const body = await res.json().catch(() => null);
   if (res.ok) return body;
-  if (res.status >= 500) throw new ApiError("The server had a problem. Check that Docker Desktop is running, then try again.", res.status);
-  throw new ApiError(typeof body?.detail === "string" ? body.detail : "Please check what you typed.", res.status);
+  const fallback = res.status >= 500 ? "Something went wrong on our side. Please try again." : "Please check what you typed.";
+  throw new ApiError(typeof body?.detail === "string" ? body.detail : fallback, res.status);
 }
 
 // Answers are remembered until the next sync, so moving between pages is instant.

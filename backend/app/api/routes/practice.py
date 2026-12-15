@@ -10,7 +10,6 @@ GET /users/{u}/totals                                solved counts LeetCode show
 import time
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
@@ -22,6 +21,7 @@ from app.analytics.mastery import ACCEPTED, all_problem_stats, topic_mastery
 from app.analytics.readiness import CompanyProblem, readiness
 from app.analytics.revision import revision_queue
 from app.api.routes.connect import get_leetcode_client
+from app.api.routes.users import zone_or_400
 from app.connectors.leetcode import ContestInfo, LeetCodeClient, LeetCodeError, PublicTotals
 from app.db.session import get_db
 from app.models import Problem, Sheet, SheetProblem
@@ -60,13 +60,6 @@ def _load(db: Session, username: str) -> UserData:
     return data
 
 
-def _zone(tz: str) -> ZoneInfo:
-    try:
-        return ZoneInfo(tz)
-    except (ZoneInfoNotFoundError, ValueError):
-        raise HTTPException(400, f"unknown time zone '{tz}'") from None
-
-
 def _all_problems(db: Session) -> dict[int, CatalogEntry]:
     """The free-problem catalog, by id (premium problems can't be opened, so never suggested)."""
     return {p.id: p for p in load_catalog(db)}
@@ -94,7 +87,7 @@ def get_revision(
     username: str, db: DbSession, n: Annotated[int, Query(ge=1, le=20)] = 5, tz: str = "UTC"
 ) -> RevisionResponse:
     data = _load(db, username)
-    zone = _zone(tz)
+    zone = zone_or_400(tz)
     catalog = _all_problems(db)
     q = revision_queue(
         data.attempts, all_problem_stats(data.attempts), zone, datetime.now(zone).date(),
@@ -211,7 +204,7 @@ def get_plan(
     tz: str = "UTC",
 ) -> PlanResponse:
     data = _load(db, username)
-    zone = _zone(tz)
+    zone = zone_or_400(tz)
     today = datetime.now(zone).date()
     catalog = load_catalog(db)
     by_id = {p.id: p for p in catalog}
@@ -325,6 +318,6 @@ def get_totals(username: str, client: Client) -> PublicTotals:
     except LeetCodeError as e:
         if "does not exist" in str(e).lower():
             raise HTTPException(404, f"LeetCode user '{username}' does not exist") from None
-        raise HTTPException(502, "LeetCode didn't answer - try again in a minute") from None
+        raise
     _totals_cache[key] = (time.monotonic(), totals)
     return totals

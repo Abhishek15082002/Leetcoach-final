@@ -14,7 +14,7 @@ from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from rq import Queue
 from sqlalchemy.orm import Session
 
@@ -31,7 +31,8 @@ router = APIRouter(prefix="/users", tags=["connect"])
 
 def get_leetcode_client() -> Iterator[LeetCodeClient]:
     """FastAPI dependency (tests swap in a fake)."""
-    with LeetCodeClient() as client:
+    # Somebody is waiting for the page, so give up sooner than a background sync would.
+    with LeetCodeClient(timeout=8, max_attempts=2) as client:
         yield client
 
 
@@ -40,9 +41,16 @@ Client = Annotated[LeetCodeClient, Depends(get_leetcode_client)]
 JobQueue = Annotated[Queue, Depends(get_queue)]
 
 
+COOKIE = r"^[\x21-\x7e]+$"  # visible ASCII: all a cookie may contain, so no header tricks
+
+
 class ConnectRequest(BaseModel):
-    session: str = Field(min_length=20, max_length=4000, description="LEETCODE_SESSION cookie")
-    csrf_token: str = Field(min_length=10, max_length=500, description="csrftoken cookie")
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    session: str = Field(min_length=20, max_length=8000, pattern=COOKIE,
+                         description="LEETCODE_SESSION cookie")
+    csrf_token: str = Field(min_length=10, max_length=500, pattern=COOKIE,
+                            description="csrftoken cookie")
 
 
 class ConnectStatus(BaseModel):
@@ -56,7 +64,7 @@ class ConnectStatus(BaseModel):
 def connect(
     username: str, body: ConnectRequest, db: DbSession, client: Client, queue: JobQueue
 ) -> ConnectStatus:
-    creds = Credentials(session=body.session.strip(), csrf_token=body.csrf_token.strip())
+    creds = Credentials(session=body.session, csrf_token=body.csrf_token)
     owner = client.get_signed_in_username(creds)
     if owner is None:
         raise HTTPException(400, "LeetCode didn't accept these cookies - copy them again "

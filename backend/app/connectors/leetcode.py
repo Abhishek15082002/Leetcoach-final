@@ -241,17 +241,27 @@ class LeetCodeClient:
         variables: dict[str, Any],
         credentials: Credentials | None = None,
     ) -> dict[str, Any]:
-        """Send one GraphQL request (with retries) and return its `data` part."""
+        """Send one GraphQL request (with retries) and return its `data` part.
+        Every failure comes out as a LeetCodeError with a message people can understand."""
         headers = credentials.headers() if credentials else None
-        for attempt in self._retrying:
-            with attempt:
-                response = self._http.post(
-                    GRAPHQL_URL, json={"query": query, "variables": variables}, headers=headers
-                )
-                if response.status_code in RETRYABLE_STATUS:
-                    raise RetryableHTTPError(f"HTTP {response.status_code}")
-                response.raise_for_status()  # other 4xx -> fail immediately
-                body = response.json()
+        try:
+            for attempt in self._retrying:
+                with attempt:
+                    response = self._http.post(
+                        GRAPHQL_URL, json={"query": query, "variables": variables}, headers=headers
+                    )
+                    if response.status_code in RETRYABLE_STATUS:
+                        raise RetryableHTTPError(f"HTTP {response.status_code}")
+        except RetryableHTTPError as e:
+            raise LeetCodeError(f"LeetCode is busy ({e}). Try again in a few minutes.") from e
+        except httpx.TransportError as e:
+            raise LeetCodeError("Can't reach LeetCode. Check your internet connection.") from e
+        if response.is_error:  # other 4xx -> asking again won't help
+            raise LeetCodeError(f"LeetCode refused the request (HTTP {response.status_code}).")
+        try:
+            body = response.json()
+        except ValueError as e:
+            raise LeetCodeError("LeetCode sent an answer we can't read. Try again later.") from e
         if body.get("errors"):
             raise LeetCodeError(body["errors"][0].get("message", "unknown GraphQL error"))
         return body["data"]
@@ -262,15 +272,16 @@ class LeetCodeClient:
         data = self._query(CATALOG_QUERY, {"skip": skip, "limit": limit})["questionList"]
         return CatalogPage(total=data["totalNum"], problems=data["data"])
 
-    def username_exists(self, username: str) -> bool:
+    def find_username(self, username: str) -> str | None:
+        """The name exactly as LeetCode spells it ("rahul" -> "Rahul"), or None if unknown."""
         try:
             data = self._query(USER_EXISTS_QUERY, {"username": username})
         except LeetCodeError as e:
             # Real LeetCode answers an unknown user with an ERROR, not an empty result.
             if "does not exist" in str(e).lower():
-                return False
+                return None
             raise
-        return data["matchedUser"] is not None
+        return data["matchedUser"]["username"] if data["matchedUser"] else None
 
     def get_recent_accepted(self, username: str, limit: int = 20) -> list[SubmissionRecord]:
         """Public: anyone's last ~20 ACCEPTED solves (LeetCode caps it at about 20)."""
@@ -304,6 +315,8 @@ class LeetCodeClient:
         """Private: one page (20) of the cookie owner's full history, all statuses."""
         variables = {"offset": offset, "limit": 20, "lastKey": last_key}
         data = self._query(SUBMISSION_LIST_QUERY, variables, credentials)["submissionList"]
+        if data is None:
+            raise LeetCodeError("LeetCode stopped sharing your history. Connect again.")
         return SubmissionPage(
             submissions=data["submissions"], has_next=data["hasNext"], last_key=data["lastKey"]
         )

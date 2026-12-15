@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Literal, Protocol
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.connectors.leetcode import Credentials, SubmissionPage, SubmissionRecord
@@ -28,7 +28,7 @@ class UserNotFoundError(Exception):
 class SubmissionSource(Protocol):
     """What user sync needs from LeetCode (real client or a fake in tests)."""
 
-    def username_exists(self, username: str) -> bool: ...
+    def find_username(self, username: str) -> str | None: ...
     def get_recent_accepted(self, username: str, limit: int = 20) -> list[SubmissionRecord]: ...
     def get_signed_in_username(self, credentials: Credentials) -> str | None: ...
     def get_submission_page(
@@ -56,8 +56,11 @@ def sync_user(
     max_pages: int = 500,  # safety limit: 500 pages x 20 = 10,000 submissions
     on_progress: Callable[[int], None] | None = None,  # called with "pages read so far"
 ) -> UserSyncResult:
-    if not source.username_exists(username):
+    started = datetime.now(UTC)
+    official_name = source.find_username(username)
+    if official_name is None:
         raise UserNotFoundError(f"LeetCode user '{username}' does not exist")
+    username = official_name
 
     platform = get_or_create_leetcode(db)
     profile = _get_or_create_profile(db, platform.id, username)
@@ -89,7 +92,9 @@ def sync_user(
             result.mode = "full"
 
     if result.mode == "full":
-        records = _fetch_full_history(source, credentials, known_ids, max_pages, on_progress)
+        records, complete = _fetch_full_history(
+            source, credentials, known_ids, profile.full_synced_at, max_pages, on_progress
+        )
     else:
         records = source.get_recent_accepted(username)
 
@@ -122,6 +127,8 @@ def sync_user(
 
     if result.mode == "full":
         profile.history_mode = "full"  # once we have the full history, it stays full
+        if complete:
+            profile.full_synced_at = started
     profile.last_synced_at = datetime.now(UTC)
     db.commit()
     return result
@@ -131,11 +138,17 @@ def _fetch_full_history(
     source: SubmissionSource,
     credentials: Credentials,
     known_ids: set[str],
+    synced_until: datetime | None,
     max_pages: int,
     on_progress: Callable[[int], None] | None = None,
-) -> list[SubmissionRecord]:
-    """Walk the history newest -> oldest. Stop at the first page with nothing new on it:
-    everything older than that was saved by a previous sync."""
+) -> tuple[list[SubmissionRecord], bool]:
+    """Walk the history newest -> oldest. Returns the new submissions, and whether we got to
+    the end (or to the part an earlier FULL sync already saved).
+
+    A page with nothing new is NOT enough to stop: a public sync also stores the newest ~20,
+    so page 1 can be fully known while everything older is still missing."""
+    if synced_until is not None and synced_until.tzinfo is None:
+        synced_until = synced_until.replace(tzinfo=UTC)  # SQLite returns naive datetimes
     records: list[SubmissionRecord] = []
     offset, last_key = 0, None
     for pages_read in range(1, max_pages + 1):
@@ -144,11 +157,13 @@ def _fetch_full_history(
         records.extend(new)
         if on_progress:
             on_progress(pages_read)
-        if not page.has_next or (known_ids and not new):
-            break
+        if not page.has_next or not page.submissions:
+            return records, True
+        if synced_until and not new and page.submissions[-1].submitted_at < synced_until:
+            return records, True
         offset += len(page.submissions)
         last_key = page.last_key
-    return records
+    return records, False
 
 
 def get_or_create_profile(db: Session, username: str) -> Profile:
@@ -157,7 +172,8 @@ def get_or_create_profile(db: Session, username: str) -> Profile:
 
 def _get_or_create_profile(db: Session, platform_id: int, username: str) -> Profile:
     profile = db.scalar(
-        select(Profile).where(Profile.platform_id == platform_id, Profile.username == username)
+        select(Profile).where(Profile.platform_id == platform_id,
+                              func.lower(Profile.username) == username.lower())
     )
     if profile is None:
         profile = Profile(platform_id=platform_id, username=username)

@@ -12,6 +12,7 @@ from sqlalchemy import (
     Index,
     String,
     Table,
+    Text,
     UniqueConstraint,
     func,
 )
@@ -81,6 +82,8 @@ class Profile(Base):
     # "public" = only the last ~20 accepted solves; "full" = complete history incl. wrong attempts
     history_mode: Mapped[str] = mapped_column(String(10), default="public", server_default="public")
     last_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Everything older than this moment is stored. None = the whole history was never read.
+    full_synced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -130,8 +133,9 @@ class LeetCodeCredential(Base):
     profile_id: Mapped[int] = mapped_column(
         ForeignKey("profiles.id", ondelete="CASCADE"), unique=True
     )
-    session_encrypted: Mapped[str] = mapped_column(String(2000))
-    csrf_encrypted: Mapped[str] = mapped_column(String(500))
+    # Text, not String(n): session cookies grow, and encrypting adds a third on top.
+    session_encrypted: Mapped[str] = mapped_column(Text)
+    csrf_encrypted: Mapped[str] = mapped_column(Text)
     verified_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expired: Mapped[bool] = mapped_column(Boolean, default=False)  # LeetCode logged them out
 

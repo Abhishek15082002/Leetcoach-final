@@ -89,7 +89,7 @@ curl -X POST localhost:8000/sync/users/<username> # -> {"job_id": "user-sync-<us
 curl localhost:8000/jobs/catalog-sync             # -> status, progress, result / error
 ```
 
-After changing backend code, rebuild the worker: `docker compose up -d --build worker`.
+The worker always runs your current code. Rebuild it only when `pyproject.toml` changes: `docker compose up -d --build worker`.
 Logs: `docker compose logs -f worker`.
 
 ## Project layout

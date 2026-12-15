@@ -1,9 +1,11 @@
+from datetime import UTC, datetime
+
 import pytest
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.connectors.leetcode import Credentials, SubmissionPage, SubmissionRecord
-from app.models import Platform, Problem, Submission
+from app.models import Platform, Problem, Profile, Submission
 from app.services.user_sync import UserNotFoundError, sync_user
 
 COOKIES = Credentials(session="s", csrf_token="c")
@@ -21,8 +23,8 @@ class FakeLeetCode:
         self.owner, self.exists = owner, exists
         self.pages_served = 0
 
-    def username_exists(self, username):
-        return self.exists
+    def find_username(self, username):
+        return username.capitalize() if self.exists else None
 
     def get_recent_accepted(self, username, limit=20):
         return self.recent[:limit]
@@ -102,3 +104,41 @@ def test_problem_missing_from_catalog_is_counted(db: Session, catalog) -> None:
 def test_unknown_user_raises(db: Session, catalog) -> None:
     with pytest.raises(UserNotFoundError):
         sync_user(db, FakeLeetCode(exists=False), "nobody")
+
+
+def test_full_sync_after_a_public_one_still_reads_everything(db: Session, catalog) -> None:
+    """The newest 20 are already stored by the public sync, so page 1 has nothing new.
+    That must not be mistaken for "we have it all"."""
+    history = [sub(i) for i in range(100, 0, -1)]
+    sync_user(db, FakeLeetCode(recent=history[:20]), "rahul")
+    assert stored(db) == 20
+
+    sync_user(db, FakeLeetCode(history=history), "rahul", COOKIES)
+    assert stored(db) == 100
+
+
+def test_gap_after_expired_cookies_is_filled(db: Session, catalog) -> None:
+    old = [sub(i) for i in range(40, 0, -1)]
+    sync_user(db, FakeLeetCode(history=old), "rahul", COOKIES)
+    # Cookies expire; 60 more submissions happen and a public sync sees only the last 20.
+    everything = [sub(i + 10**6) for i in range(60, 0, -1)] + old
+    for s in everything[:60]:
+        s.timestamp = int(datetime.now(UTC).timestamp()) + 60 + int(s.id) - 10**6
+    sync_user(db, FakeLeetCode(recent=everything[:20]), "rahul")
+
+    sync_user(db, FakeLeetCode(history=everything), "rahul", COOKIES)
+    assert stored(db) == 100
+
+
+def test_interrupted_full_sync_starts_over(db: Session, catalog) -> None:
+    history = [sub(i) for i in range(100, 0, -1)]
+    sync_user(db, FakeLeetCode(history=history), "rahul", COOKIES, max_pages=2)
+    sync_user(db, FakeLeetCode(history=history), "rahul", COOKIES)
+    assert stored(db) == 100
+
+
+def test_upper_and_lower_case_are_the_same_person(db: Session, catalog) -> None:
+    sync_user(db, FakeLeetCode(recent=[sub(1)]), "RAHUL")
+    sync_user(db, FakeLeetCode(recent=[sub(2)]), "rahul")
+    assert list(db.scalars(select(Profile.username))) == ["Rahul"]  # LeetCode's own spelling
+    assert stored(db) == 2

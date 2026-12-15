@@ -5,6 +5,7 @@ POST /sync/users/{username}   -> {"job_id": "..."}
 GET  /jobs/{job_id}           -> status, progress, result or error
 """
 
+import hashlib
 import re
 from typing import Annotated, Any
 
@@ -58,13 +59,22 @@ def start_catalog_sync(queue: JobQueue) -> JobCreated:
 
 @router.post("/sync/users/{username}", status_code=202)
 def start_user_sync(username: str, queue: JobQueue) -> JobCreated:
-    # RQ job ids may only use letters, digits, "_" and "-".
-    job_id = "user-sync-" + re.sub(r"[^a-z0-9_-]", "_", username.lower())
+    if len(username) > 100:
+        raise HTTPException(404, "that isn't a LeetCode username")
+    # RQ job ids may only use letters, digits, "_" and "-". The extra code keeps "a.b" and
+    # "a_b" apart: they are different people.
+    name = username.lower()
+    safe = re.sub(r"[^a-z0-9_-]", "_", name)
+    if safe != name:
+        safe += "-" + hashlib.sha256(name.encode()).hexdigest()[:8]
+    job_id = f"user-sync-{safe}"
     return _enqueue_once(queue, job_id, run_user_sync, username, timeout="30m")
 
 
 @router.get("/jobs/{job_id}")
 def get_job(job_id: str, queue: JobQueue) -> JobInfo:
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,200}", job_id):  # RQ crashes on anything else
+        raise HTTPException(status_code=404, detail="job not found")
     try:
         job = Job.fetch(job_id, connection=queue.connection)
     except NoSuchJobError:

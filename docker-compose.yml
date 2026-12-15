@@ -7,7 +7,7 @@ services:
       POSTGRES_PASSWORD: leetcoach   # local only — never use this password in production
       POSTGRES_DB: leetcoach
     ports:
-      - "5432:5432"                  # <your PC port>:<container port>
+      - "127.0.0.1:5432:5432"        # 127.0.0.1 = only this PC, not everyone on your Wi-Fi
     volumes:
       - pgdata:/var/lib/postgresql/data   # keeps data when the container restarts
     healthcheck:
@@ -18,11 +18,13 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
 
-  # Runs background jobs (syncs). Rebuild after code changes: `docker compose up -d --build worker`
+  # Runs background jobs (syncs). Rebuild only when pyproject.toml changes: `docker compose up -d --build worker`
   worker:
     build: ./backend
+    volumes:
+      - ./backend/app:/app/app:ro    # always run the current code, no rebuild needed
     env_file:
       - path: ./backend/.env       # picks up optional LEETCODE_SESSION / LEETCODE_CSRF_TOKEN
         required: false

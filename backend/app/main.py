@@ -5,12 +5,14 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 
+from app.api import errors
 from app.api.routes import connect, health, practice, recommendations, sheets, sync, users
 from app.core.config import get_settings
 
 settings = get_settings()
 
 app = FastAPI(title=settings.app_name, version="0.1.0")
+errors.install(app)
 
 
 STATIC = Path(__file__).parent / "static"
@@ -25,6 +27,12 @@ FRESH = {"Cache-Control": "no-cache"}
 
 
 class FreshStaticFiles(StaticFiles):
+    def lookup_path(self, path: str):
+        try:
+            return super().lookup_path(path)
+        except OSError:  # a name Windows can't even look up, e.g. with "<" in it
+            return "", None
+
     def file_response(self, *args, **kwargs) -> Response:
         response = super().file_response(*args, **kwargs)
         response.headers.update(FRESH)

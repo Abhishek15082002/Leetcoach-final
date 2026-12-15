@@ -57,3 +57,15 @@ def test_job_status_shows_progress(api: TestClient, queue: Queue) -> None:
 
 def test_unknown_job_is_404(api: TestClient) -> None:
     assert api.get("/jobs/nope").status_code == 404
+
+
+def test_similar_names_get_their_own_job(api: TestClient) -> None:
+    ids = {api.post(f"/sync/users/{name}").json()["job_id"] for name in ("a.b", "a_b", "a-b")}
+    assert len(ids) == 3
+    for job_id in ids:
+        assert api.get(f"/jobs/{job_id}").status_code == 200
+
+
+def test_absurdly_long_name_is_refused(api: TestClient, queue: Queue) -> None:
+    assert api.post(f"/sync/users/{'x' * 101}").status_code == 404
+    assert len(queue) == 0
