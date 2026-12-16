@@ -90,8 +90,7 @@ def contests():
 def test_contests_next_badge_and_cache(client: TestClient, contests) -> None:
     entry = ContestEntry(title="Weekly 1", start_time=datetime.now(UTC), rating=1700.0,
                          ranking=500, problems_solved=3, total_problems=4)
-    fake = FakeLeetCode(ContestInfo(attended=5, rating=1700.4, global_ranking=1000,
-                                    total_participants=100000, top_percentage=12.5,
+    fake = FakeLeetCode(ContestInfo(attended=5, rating=1700.4, top_percentage=12.5,
                                     badge=None, history=[entry]))
     app.dependency_overrides[get_leetcode_client] = lambda: fake
 

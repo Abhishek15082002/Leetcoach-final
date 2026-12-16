@@ -40,7 +40,6 @@ class ProblemOut(BaseModel):
     slug: str
     title: str
     difficulty: str | None
-    ac_rate: float | None
     url: str
     tags: list[str]
 
@@ -48,7 +47,6 @@ class ProblemOut(BaseModel):
 def _problem(p: CatalogEntry) -> ProblemOut:
     return ProblemOut(
         slug=p.slug, title=p.title, difficulty=p.difficulty,
-        ac_rate=round(p.ac_rate, 1) if p.ac_rate is not None else None,
         url=f"https://leetcode.com/problems/{p.slug}/", tags=[n for _, n in p.tags],
     )
 
@@ -70,8 +68,6 @@ def _all_problems(db: Session) -> dict[int, CatalogEntry]:
 class RevisionOut(BaseModel):
     problem: ProblemOut
     stage: int
-    last_solved: str
-    overdue_days: int
     reason: str
 
 
@@ -94,9 +90,7 @@ def get_revision(
         famous_problem_ids(db), n=n * 2,  # extra, in case some aren't in the free catalog
     )
     items = [
-        RevisionOut(problem=_problem(catalog[r.problem_id]), stage=r.stage,
-                    last_solved=r.last_solved.isoformat(), overdue_days=r.overdue_days,
-                    reason=r.reason)
+        RevisionOut(problem=_problem(catalog[r.problem_id]), stage=r.stage, reason=r.reason)
         for r in q.due if r.problem_id in catalog
     ][:n]
     return RevisionResponse(due_total=q.due_total, upcoming_7_days=q.upcoming_7_days,
@@ -119,7 +113,6 @@ class ReadinessResponse(BaseModel):
     solved_top: int
     top_count: int
     remaining_for_target: int
-    pace_per_day: float
     ready_by: str | None
     topics: list[TopicVerdictOut]
     next_problems: list[ProblemOut]
@@ -163,7 +156,7 @@ def get_readiness(username: str, company: str, db: DbSession) -> ReadinessRespon
     return ReadinessResponse(
         company=sheet.name, score=r.score, coverage=r.coverage, solved_top=r.solved_top,
         top_count=r.top_count, remaining_for_target=r.remaining_for_target,
-        pace_per_day=r.pace_per_day, ready_by=r.ready_by.isoformat() if r.ready_by else None,
+        ready_by=r.ready_by.isoformat() if r.ready_by else None,
         topics=[TopicVerdictOut(name=t.name, share=t.share, mastery=t.mastery, verdict=t.verdict)
                 for t in r.topics],
         next_problems=[_problem(catalog[pid]) for pid in r.next_problem_ids if pid in catalog],
@@ -188,9 +181,6 @@ class PlanDayOut(BaseModel):
 
 
 class PlanResponse(BaseModel):
-    days: int
-    per_day: int
-    company: str | None
     plan: list[PlanDayOut]
 
 
@@ -226,14 +216,12 @@ def get_plan(
             PlanItem(by_id[pid], "company", f"Asked at {sheet.name} ({freq or 1}x reported).")
             for pid, freq in rows if unsolved(pid)
         ]
-        company_name = sheet.name
     else:
         grind = db.scalar(select(Sheet).where(Sheet.slug == "grind-75"))
         ids = [e.problem_id for e in grind.entries] if grind else []
         company_items = [
             PlanItem(by_id[pid], "company", "Next on Grind 75.") for pid in ids if unsolved(pid)
         ]
-        company_name = None
 
     # 2. Weak-topic problems: round-robin over the neediest topics.
     names = {s: n for p in catalog for s, n in p.tags}
@@ -253,7 +241,6 @@ def get_plan(
 
     plan = build_plan(days, per_day, today, company_items, weak_items, revision_items)
     return PlanResponse(
-        days=days, per_day=per_day, company=company_name,
         plan=[PlanDayOut(day=d.day, date=d.date.isoformat(),
                          items=[PlanItemOut(problem=_problem(i.problem), kind=i.kind,
                                             reason=i.reason) for i in d.items])

@@ -91,8 +91,6 @@ class ContestEntry(BaseModel):
 class ContestInfo(BaseModel):
     attended: int
     rating: float
-    global_ranking: int | None
-    total_participants: int | None
     top_percentage: float | None  # 0.9 = top 0.9%
     badge: str | None  # "Knight", "Guardian" or None
     history: list[ContestEntry]
@@ -177,7 +175,7 @@ query whoAmI { userStatus { username isSignedIn } }
 CONTEST_QUERY = """
 query contest($username: String!) {
   userContestRanking(username: $username) {
-    attendedContestsCount rating globalRanking totalParticipants topPercentage badge { name }
+    attendedContestsCount rating topPercentage badge { name }
   }
   userContestRankingHistory(username: $username) {
     attended rating ranking problemsSolved totalProblems contest { title startTime }
@@ -342,8 +340,6 @@ class LeetCodeClient:
         return ContestInfo(
             attended=ranking["attendedContestsCount"],
             rating=ranking["rating"],
-            global_ranking=ranking.get("globalRanking"),
-            total_participants=ranking.get("totalParticipants"),
             top_percentage=ranking.get("topPercentage"),
             badge=(ranking.get("badge") or {}).get("name"),
             history=history,

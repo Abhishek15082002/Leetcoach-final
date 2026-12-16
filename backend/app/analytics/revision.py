@@ -21,9 +21,6 @@ INTERVALS_DAYS = [3, 7, 21, 60]
 class RevisionItem:
     problem_id: int
     stage: int  # how many times re-solved on a later day (0 = only the first solve)
-    last_solved: date
-    due: date
-    overdue_days: int
     priority: float
     reason: str
 
@@ -71,15 +68,15 @@ def revision_queue(
             + (0.5 if pid in classics else 0.0)
             + 0.3 * (len(INTERVALS_DAYS) - stage) / len(INTERVALS_DAYS)  # early stages fade faster
         )
-        due.append(RevisionItem(pid, stage, last, due_on, overdue, round(priority, 3),
-                                _reason(st, stage, last, today, pid in classics)))
+        due.append(RevisionItem(pid, stage, round(priority, 3),
+                                _reason(st, stage, last, today)))
 
     due.sort(key=lambda r: -r.priority)
     return RevisionQueue(due=due[:n], due_total=len(due), upcoming_7_days=upcoming,
                          locked_in=locked)
 
 
-def _reason(st: ProblemStats | None, stage: int, last: date, today: date, classic: bool) -> str:
+def _reason(st: ProblemStats | None, stage: int, last: date, today: date) -> str:
     """One short line for the UI."""
     ago = (today - last).days
     if st and st.wrong_before_ac >= 2:

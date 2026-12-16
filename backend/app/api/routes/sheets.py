@@ -28,9 +28,7 @@ class SheetInfo(BaseModel):
     slug: str
     name: str
     kind: str
-    description: str | None
     source: str
-    source_url: str | None
     problems: int
     premium: int  # LeetCode Premium-only problems in this sheet
 
@@ -39,7 +37,6 @@ class SheetProblemOut(BaseModel):
     slug: str
     title: str
     difficulty: str | None
-    ac_rate: float | None
     url: str
     premium: bool
     frequency: int | None = None
@@ -74,8 +71,8 @@ class UserSheetDetail(SheetDetail):
 
 def _info(sheet: Sheet) -> SheetInfo:
     return SheetInfo(
-        slug=sheet.slug, name=sheet.name, kind=sheet.kind, description=sheet.description,
-        source=sheet.source, source_url=sheet.source_url, problems=len(sheet.entries),
+        slug=sheet.slug, name=sheet.name, kind=sheet.kind,
+        source=sheet.source, problems=len(sheet.entries),
         premium=sum(1 for e in sheet.entries if e.problem.is_paid_only),
     )
 
@@ -84,7 +81,6 @@ def _problem(entry: SheetProblem, status: Status | None = None) -> SheetProblemO
     p = entry.problem
     return SheetProblemOut(
         slug=p.slug, title=p.title, difficulty=p.difficulty,
-        ac_rate=round(p.ac_rate, 1) if p.ac_rate is not None else None,
         url=f"https://leetcode.com/problems/{p.slug}/", premium=p.is_paid_only,
         frequency=entry.frequency, status=status,
     )
@@ -142,17 +138,14 @@ def get_sheet(slug: str, db: DbSession) -> SheetDetail:
 
 
 @router.get("/users/{username}/sheets")
-def user_sheet_progress(username: str, db: DbSession, kind: str | None = None) -> list[Progress]:
+def user_sheet_progress(username: str, db: DbSession) -> list[Progress]:
     solved, _ = _user_status(db, username)
-    query = (
+    totals = db.execute(
         select(Sheet.slug, Sheet.name, Sheet.kind, func.count(SheetProblem.problem_id))
         .join(SheetProblem)
         .group_by(Sheet.id)
         .order_by(Sheet.kind.desc(), Sheet.name)
-    )
-    if kind:
-        query = query.where(Sheet.kind == kind)
-    totals = db.execute(query).all()
+    ).all()
     done = dict(
         db.execute(
             select(Sheet.slug, func.count())

@@ -16,10 +16,6 @@ venv/
 *.db
 *.sqlite3
 
-# Node (frontend, later)
-node_modules/
-.next/
-
 # OS / IDE
 .DS_Store
 Thumbs.db

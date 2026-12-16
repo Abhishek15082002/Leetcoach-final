@@ -1,7 +1,4 @@
-"""Run the catalog sync from the terminal:  python -m app.scripts.sync_catalog
-
-(Later this same function will run as a background job.)
-"""
+"""Run the catalog sync from the terminal:  python -m app.scripts.sync_catalog"""
 
 import time
 

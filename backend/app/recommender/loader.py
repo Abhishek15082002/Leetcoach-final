@@ -21,10 +21,10 @@ _UTC = ZoneInfo("UTC")
 _catalog_cache: tuple[float, list[CatalogEntry]] | None = None
 
 
-def load_catalog(db: Session, *, use_cache: bool = True) -> list[CatalogEntry]:
+def load_catalog(db: Session) -> list[CatalogEntry]:
     """All FREE problems with their tags (~3,300 rows). Cached in memory for 10 minutes."""
     global _catalog_cache
-    if use_cache and _catalog_cache and time.monotonic() - _catalog_cache[0] < CATALOG_TTL:
+    if _catalog_cache and time.monotonic() - _catalog_cache[0] < CATALOG_TTL:
         return _catalog_cache[1]
 
     tags: dict[int, list[tuple[str, str]]] = {}
@@ -49,8 +49,7 @@ def load_catalog(db: Session, *, use_cache: bool = True) -> list[CatalogEntry]:
             )
         )
     ]
-    if use_cache:
-        _catalog_cache = (time.monotonic(), catalog)
+    _catalog_cache = (time.monotonic(), catalog)
     return catalog
 
 

@@ -49,7 +49,6 @@ class Topic(BaseModel):
 
 
 class TopicsResponse(BaseModel):
-    history_mode: str
     topics: list[Topic]
 
 
@@ -66,7 +65,6 @@ class StreakInfo(BaseModel):
 
 
 class ActivityResponse(BaseModel):
-    timezone: str
     streaks: StreakInfo
     heatmap: list[Day]
 
@@ -131,7 +129,6 @@ def get_topics(username: str, db: DbSession, include_unstarted: bool = False) ->
     stats = all_problem_stats(data.attempts)
     topics = topic_mastery(stats, data.problems, all_tags(db) if include_unstarted else ())
     return TopicsResponse(
-        history_mode=data.profile.history_mode,
         topics=[Topic.model_validate(t, from_attributes=True) for t in topics],
     )
 
@@ -148,7 +145,6 @@ def get_activity(
     today = datetime.now(zone).date()
     s = streaks(data.attempts, zone, today)
     return ActivityResponse(
-        timezone=tz,
         streaks=StreakInfo(current=s.current, longest=s.longest, last_active=s.last_active),
         heatmap=[Day(**vars(d)) for d in heatmap(data.attempts, zone, days, today)],
     )

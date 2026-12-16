@@ -188,7 +188,7 @@ def eligible(p: CatalogEntry, view: UserView) -> bool:
     return p.id not in view.solved and not any(s in EXCLUDED_TAGS for s, _ in p.tags)
 
 
-def _reason(kind: str, focus: TopicNeed, p: CatalogEntry, target: float) -> str:
+def _reason(kind: str, focus: TopicNeed) -> str:
     """One short line. Difficulty/acceptance and "classic" are shown as labels in the UI."""
     if kind == "new-topic":
         return f"Start {focus.name} - an important topic with no solves on record."
@@ -224,7 +224,7 @@ def todays_plan(
         for p in catalog:
             if eligible(p, view) and any(s == t.slug for s, _ in p.tags):
                 score, parts = score_problem(p, t, view, target)
-                picks.append(Pick(p, score, kind, _reason(kind, t, p, target), t.slug, parts))
+                picks.append(Pick(p, score, kind, _reason(kind, t), t.slug, parts))
         per_topic[t.slug] = sorted(picks, key=lambda x: -x.score)
 
     plan: list[Pick] = []
@@ -242,7 +242,7 @@ def todays_plan(
         ]
         if unfinished and len(plan) < n:
             p = unfinished[0]
-            take(Pick(p, 1.0, "unfinished", _reason("unfinished", t, p, target), t.slug))
+            take(Pick(p, 1.0, "unfinished", _reason("unfinished", t), t.slug))
             break
 
     # One challenge from the neediest topic (if the plan is big enough for variety).
@@ -268,7 +268,7 @@ def todays_plan(
         ]
         if options:
             p = max(options, key=lambda p: difficulty_fit(p.ac_rate, hard_target))
-            take(Pick(p, 0.5, "challenge", _reason("challenge", t, p, target), t.slug))
+            take(Pick(p, 0.5, "challenge", _reason("challenge", t), t.slug))
 
     return plan[:n]
 
@@ -287,6 +287,5 @@ def topic_picks(
     for p in catalog:
         if eligible(p, view) and any(s == tag_slug for s, _ in p.tags):
             score, parts = score_problem(p, focus, view, target)
-            reason = _reason("topic", focus, p, target)
-            picks.append(Pick(p, score, "topic", reason, tag_slug, parts))
+            picks.append(Pick(p, score, "topic", _reason("topic", focus), tag_slug, parts))
     return sorted(picks, key=lambda x: -x.score)[:n]

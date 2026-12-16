@@ -32,7 +32,6 @@ class CompanyProblem:
 
 @dataclass
 class TopicVerdict:
-    slug: str
     name: str
     share: float  # share of this company's questions in the topic (0..1)
     mastery: int
@@ -43,11 +42,9 @@ class TopicVerdict:
 class Readiness:
     score: int  # 0..100
     coverage: float
-    topic_score: float
     solved_top: int
     top_count: int
     remaining_for_target: int
-    pace_per_day: float
     ready_by: date | None
     topics: list[TopicVerdict] = field(default_factory=list)
     next_problem_ids: list[int] = field(default_factory=list)
@@ -83,7 +80,7 @@ def readiness(
         m = mastery[slug].true_mastery if slug in mastery else 0
         topic_score += share * m / 100
         verdict = "ready" if m >= READY else "needs work" if m >= NEEDS_WORK else "weak"
-        verdicts.append(TopicVerdict(slug, names[slug], round(share, 3), m, verdict))
+        verdicts.append(TopicVerdict(names[slug], round(share, 3), m, verdict))
 
     # How many more (most-asked first) to reach the coverage target?
     unsolved = [p for p in top if p.problem_id not in solved]
@@ -104,11 +101,9 @@ def readiness(
     return Readiness(
         score=round(100 * (0.5 * coverage + 0.5 * topic_score)),
         coverage=round(coverage, 3),
-        topic_score=round(topic_score, 3),
         solved_top=sum(1 for p in top if p.problem_id in solved),
         top_count=len(top),
         remaining_for_target=remaining,
-        pace_per_day=round(pace, 2),
         ready_by=ready_by,
         topics=verdicts,
         next_problem_ids=[p.problem_id for p in unsolved if not p.premium][:5],

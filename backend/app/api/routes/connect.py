@@ -10,7 +10,6 @@ Safety:
 """
 
 from collections.abc import Iterator
-from datetime import datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Response
@@ -56,7 +55,6 @@ class ConnectRequest(BaseModel):
 class ConnectStatus(BaseModel):
     connected: bool
     expired: bool = False
-    verified_at: datetime | None = None
     job_id: str | None = None  # the full-history sync we started
 
 
@@ -75,7 +73,7 @@ def connect(
     profile = get_or_create_profile(db, owner)
     save_credentials(db, profile.id, creds)
     job = start_user_sync(username, queue)  # pull the full history right away
-    return ConnectStatus(connected=True, verified_at=datetime.now().astimezone(), job_id=job.job_id)
+    return ConnectStatus(connected=True, job_id=job.job_id)
 
 
 @router.get("/{username}/connect")
@@ -84,9 +82,7 @@ def connect_status(username: str, db: DbSession) -> ConnectStatus:
     row = credential_status(db, profile.id) if profile else None
     if row is None:
         return ConnectStatus(connected=False)
-    return ConnectStatus(
-        connected=not row.expired, expired=row.expired, verified_at=row.verified_at
-    )
+    return ConnectStatus(connected=not row.expired, expired=row.expired)
 
 
 @router.delete("/{username}/connect", status_code=204)

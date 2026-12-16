@@ -27,36 +27,28 @@ class Recommended(BaseModel):
     slug: str
     title: str
     difficulty: str
-    ac_rate: float
     url: str
     tags: list[str]
     kind: str
     reason: str
-    score: float
     classic: bool  # on Blind 75 / Grind 75 / NeetCode 150
 
 
 class RecommendationsResponse(BaseModel):
-    username: str
-    history_mode: str
     problems: list[Recommended]
 
 
-def _out(username: str, history_mode: str, picks: list[Pick]) -> RecommendationsResponse:
+def _out(picks: list[Pick]) -> RecommendationsResponse:
     return RecommendationsResponse(
-        username=username,
-        history_mode=history_mode,
         problems=[
             Recommended(
                 slug=p.problem.slug,
                 title=p.problem.title,
                 difficulty=p.problem.difficulty,
-                ac_rate=round(p.problem.ac_rate, 1),
                 url=f"https://leetcode.com/problems/{p.problem.slug}/",
                 tags=[name for _, name in p.problem.tags],
                 kind=p.kind,
                 reason=p.reason,
-                score=round(p.score, 3),
                 classic=p.problem.classic,
             )
             for p in picks
@@ -77,7 +69,7 @@ def get_today(username: str, db: DbSession, n: Count = 5) -> RecommendationsResp
     now = datetime.now(UTC)
     picks = todays_plan(catalog, view, now.date(), n)
     log_recommendations(db, data.profile.id, picks, now)
-    return _out(data.profile.username, data.profile.history_mode, picks)
+    return _out(picks)
 
 
 @router.get("/{username}/recommendations/topics/{tag_slug}")
@@ -90,4 +82,4 @@ def get_for_topic(
     now = datetime.now(UTC)
     picks = topic_picks(catalog, view, tag_slug, now.date(), n)
     log_recommendations(db, data.profile.id, picks, now)
-    return _out(data.profile.username, data.profile.history_mode, picks)
+    return _out(picks)
